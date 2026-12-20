@@ -41,6 +41,7 @@ Sign-in runs against a stand-in Keycloak, so no realm is needed.
 
 ## Releases
 
-Publish a GitHub Release with a new tag `vX.Y.Z` and generated release notes;
-that deploys it (see the README). Write breaking changes and upgrade notes in
+Publish a GitHub Release with a new tag `vX.Y.Z` on `main` and generated
+release notes; that moves the `release` branch to it, and Cloudflare deploys it
+(see the README). A pre-release is not deployed. Write breaking changes and upgrade notes in
 the release's description. There is no `CHANGELOG.md`.

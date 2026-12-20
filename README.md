@@ -17,27 +17,30 @@ The app reads its settings from `/config.json` at start-up. In development, `npm
 ## Building
 
 ```bash
-VITE_APP_COMMIT=$(git rev-parse HEAD) \
-APP_CONFIG="$(cat config.local.json)" \
-npm run build:cloudflare
+APP_CONFIG="$(cat config.local.json)" npm run build:cloudflare
 ```
 
-- `VITE_APP_COMMIT` is required: the build embeds it and writes it to `version.json`, so open pages can tell when a newer version is deployed.
-- `scripts/write-config.mjs` runs after the build. It validates `APP_CONFIG` and writes `build/client/config.json`, `build/client/_headers` (CSP, security headers, caching) and `wrangler.jsonc`. An invalid `APP_CONFIG` fails the build. Without `APP_CONFIG`, no `config.json` is written and the deployer provides one.
+- The build embeds its commit and writes it to `version.json`, so open pages can tell when a newer version is deployed. The commit is `VITE_APP_COMMIT`, else `WORKERS_CI_COMMIT_SHA` (set by Cloudflare Workers Builds), else `git rev-parse HEAD`; a production build without one fails. The footer shows the version from `VITE_APP_VERSION`, else from a `vX.Y.Z` tag on the built commit, else the commit. See `scripts/build-env.ts`.
+- `scripts/write-config.mjs` runs after the build. It validates `APP_CONFIG` and writes `build/client/config.json`, `build/client/_headers` (CSP, security headers, caching) and `wrangler.jsonc`. An invalid `APP_CONFIG` fails the build. Without `APP_CONFIG`, no `config.json` is written and the deployer provides one, except on Workers Builds, where a missing `APP_CONFIG` fails the build.
 - `wrangler.jsonc` is generated and not committed. To change the Workers compatibility date, edit `COMPATIBILITY_DATE` in `scripts/write-config.mjs` and test.
 
 ## Deployment
 
-Publishing a GitHub Release deploys it: create the release with a new tag `vX.Y.Z` (strict semver) and generate the release notes. `.github/workflows/deploy.yml` checks the tag, builds with `npm run build:cloudflare` and runs `wrangler deploy`, which serves `build/client` with SPA fallback (`not_found_handling = "single-page-application"`). Pre-releases are not deployed; run the workflow by hand to redeploy `main`.
+Cloudflare Workers Builds deploys the `release` branch; GitHub holds no Cloudflare credentials. Publishing a GitHub Release with a new tag `vX.Y.Z` (strict semver) starts `.github/workflows/release.yml`, which checks the tag and force-moves `release` to the tagged commit. Cloudflare then builds that commit and runs `wrangler deploy`, which serves `build/client` with SPA fallback (`not_found_handling = "single-page-application"`). Pre-releases leave `release` alone. To redeploy, retry the latest build in the Cloudflare dashboard. Don't push to `release` by hand, and don't create branches named `release/...`: they cannot coexist with `release`.
 
-The workflow uses the GitHub environment `production`:
+Set up the Worker once in Cloudflare (Workers & Pages → Create → Import a repository, or the Worker → Settings → Build):
 
-| Name | Kind | Value |
-| --- | --- | --- |
-| `APP_CONFIG` | secret | The whole `config.json` ([docs/configuration.md](docs/configuration.md)) |
-| `CLOUDFLARE_API_TOKEN` | secret | An API token that may edit Workers scripts |
-| `CLOUDFLARE_ACCOUNT_ID` | secret | The Cloudflare account ID |
-| `WORKER_NAME` | variable | Optional; the Worker's name. Default: the package name |
+| Setting | Value |
+| --- | --- |
+| Git repository | `Team6083/cmsrobo-portal` |
+| Production branch | `release` |
+| Builds for non-production branches | Off |
+| Build command | `npm run build:cloudflare` |
+| Deploy command | `npx wrangler deploy` |
+| Root directory | `/` |
+| Build variable `APP_CONFIG` (secret) | The whole `config.json` ([docs/configuration.md](docs/configuration.md)) |
+| Build variable `NODE_VERSION` | The major version in `package.json` `engines` |
+| Build variable `WORKER_NAME` | Only when the Worker is not named `cmsrobo-portal`; it must match the Worker's name |
 
 Attach the portal's domain to the Worker in Cloudflare (Workers → the Worker → Domains & Routes). After a deploy, check the headers with `curl -I` on `/`, a client-side route, `/config.json` and a file under `/assets/`.
 

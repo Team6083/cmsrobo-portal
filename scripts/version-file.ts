@@ -2,7 +2,8 @@ import type { Plugin } from "vite";
 
 /**
  * Emits version.json ({ commit }) with the client build so open pages can
- * notice a newer deployment. Production builds need VITE_APP_COMMIT.
+ * notice a newer deployment. Production builds need a commit: VITE_APP_COMMIT,
+ * else WORKERS_CI_COMMIT_SHA, else git HEAD (scripts/build-env.ts).
  */
 export function versionFile(): Plugin {
   let commit: string | undefined;
@@ -15,7 +16,7 @@ export function versionFile(): Plugin {
       production = config.isProduction;
     },
     buildStart() {
-      if (!commit && production) throw new Error("VITE_APP_COMMIT is not set");
+      if (!commit && production) throw new Error("No build commit: set VITE_APP_COMMIT or build in a git checkout");
     },
     generateBundle() {
       if (this.environment.name !== "client") return;

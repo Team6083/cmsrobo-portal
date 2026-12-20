@@ -5,7 +5,8 @@
 //   build/client/_headers     security headers, CSP and caching
 //   wrangler.jsonc            Workers static assets settings (not committed)
 //
-// Any invalid value fails the build.
+// Any invalid value fails the build, and so does a missing APP_CONFIG on
+// Cloudflare Workers Builds (WORKERS_CI is set).
 
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -51,7 +52,11 @@ function originOf(value, path, issues) {
 
 function readAppConfig() {
   const raw = process.env.APP_CONFIG;
-  if (raw === undefined || raw.trim() === "") return undefined;
+  if (raw === undefined || raw.trim() === "") {
+    // A Cloudflare Workers Builds build deploys what it builds: never without config.json.
+    if (process.env.WORKERS_CI) fail(["APP_CONFIG is not set in the Workers Builds build variables"]);
+    return undefined;
+  }
 
   let config;
   try {

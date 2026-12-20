@@ -32,7 +32,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 function run(env: Record<string, string>) {
   return spawnSync(process.execPath, [SCRIPT], {
     cwd: dir,
-    env: { ...process.env, APP_CONFIG: "", WORKER_NAME: "", ...env },
+    env: { ...process.env, APP_CONFIG: "", WORKER_NAME: "", WORKERS_CI: "", ...env },
     encoding: "utf8",
   });
 }
@@ -81,6 +81,13 @@ describe("write-config", () => {
     expect(result.status).toBe(0);
     expect(existsSync(join(dir, "build/client/config.json"))).toBe(false);
     expect(existsSync(join(dir, "build/client/_headers"))).toBe(true);
+  });
+
+  it("fails a Workers Builds build without APP_CONFIG", () => {
+    const result = run({ WORKERS_CI: "1" });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("APP_CONFIG is not set");
+    expect(existsSync(join(dir, "wrangler.jsonc"))).toBe(false);
   });
 
   it("fails the build, listing every problem, when APP_CONFIG is invalid", () => {
