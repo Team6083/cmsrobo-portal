@@ -15,7 +15,7 @@ The portal signs in with Keycloak through a public client using the authorizatio
 | Web origins | `https://<portal host>`; in the testing realm also `http://localhost:5173` |
 | Full scope allowed | Off |
 
-Add the `/auth/callback` URL of every other place the portal is deployed (previews, a sub-path) to the redirect URIs and its origin to the web origins. Don't use wildcards.
+Add the `/auth/callback` URL of every other place the portal is deployed (previews, a sub-path) to the redirect URIs and its origin to the web origins. Don't use wildcards. A Preview's URL is `<preview name>-<worker name>.<subdomain>.workers.dev` and changes with the branch, so add only the Previews someone needs to sign in to, and remove them when the branch is merged.
 
 `config.json` uses this client ID in `oidc.clientId`, the realm URL in `oidc.authority` and `openid profile email` in `oidc.scope`.
 

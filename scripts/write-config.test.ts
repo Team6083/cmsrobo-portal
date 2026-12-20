@@ -64,6 +64,15 @@ describe("write-config", () => {
     expect(wrangler.name).toBe("example-app");
     expect(wrangler.assets.not_found_handling).toBe("single-page-application");
     expect(wrangler.workers_dev).toBe(true);
+    expect(wrangler.preview_urls).toBe(true);
+    expect(wrangler.previews).toEqual({});
+  });
+
+  it("keeps preview URLs on when the workers.dev URL is off, unless PREVIEW_URLS turns them off", () => {
+    run({ APP_CONFIG: JSON.stringify(config), WORKERS_DEV: "false" });
+    expect(read("wrangler.jsonc")).toContain('"preview_urls": true');
+    run({ APP_CONFIG: JSON.stringify(config), PREVIEW_URLS: "off" });
+    expect(read("wrangler.jsonc")).toContain('"preview_urls": false');
   });
 
   it("turns the workers.dev URL off with WORKERS_DEV", () => {

@@ -34,14 +34,24 @@ Set up the Worker once in Cloudflare (Workers & Pages → Create → Import a re
 | --- | --- |
 | Git repository | `Team6083/cmsrobo-portal` |
 | Production branch | `release` |
-| Builds for non-production branches | Off |
+| Builds for non-production branches | On (Settings → Build → Branch control → Enable Preview Builds) |
 | Build command | `npm run build:cloudflare` |
 | Deploy command | `npx wrangler deploy` |
+| Preview command | `npx wrangler preview` (the default) |
 | Root directory | `/` |
 | Build variable `APP_CONFIG` (secret) | The whole `config.json` ([docs/configuration.md](docs/configuration.md)) |
 | Build variable `NODE_VERSION` | The major version in `package.json` `engines` |
 | Build variable `WORKERS_DEV` | `false` to turn off the `*.workers.dev` URL once the portal's domain is attached; on when unset |
+| Build variable `PREVIEW_URLS` | `false` to give Previews no URL; on when unset, whatever `WORKERS_DEV` is |
 | Build variable `WORKER_NAME` | Only when the Worker is not named `cmsrobo-portal`; it must match the Worker's name |
+
+### Previews
+
+Every push to a branch other than `release` builds a [Preview](https://developers.cloudflare.com/workers/previews/) with `npx wrangler preview`, at `<preview name>-<worker name>.<subdomain>.workers.dev`; the build log gives the URL. The generated `wrangler.jsonc` carries the `previews` block this needs; it is empty because the portal has no bindings.
+
+- A Preview is built with the same build variables as production, so it uses the same `APP_CONFIG`: the same Keycloak client and the same APIs.
+- Preview URLs are public, like the portal. Put them behind Cloudflare Access if the branch's work shouldn't be seen.
+- Sign-in on a Preview needs its `/auth/callback` URL in the Keycloak client's redirect URIs and its origin in the web origins and in the CORS settings of every API a widget calls ([docs/keycloak.md](docs/keycloak.md)). Without it, the Preview shows the public home page and sign-in fails.
 
 Attach the portal's domain to the Worker in Cloudflare (Workers → the Worker → Domains & Routes). After a deploy, check the headers with `curl -I` on `/`, a client-side route, `/config.json` and a file under `/assets/`.
 

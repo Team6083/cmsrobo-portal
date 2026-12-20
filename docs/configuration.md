@@ -58,6 +58,7 @@ The origins of every `apis.<name>.baseUrl` and of `oidc.authority` are added to 
 | `VITE_BUILD_DATE` | no | ISO time the build ran, shown in the build details. Default: now. |
 | `WORKER_NAME` | no | Name of the Cloudflare Worker in the generated `wrangler.jsonc`. Default: the package name. |
 | `WORKERS_DEV` | no | `false`, `0` or `off` sets `workers_dev: false` in the generated `wrangler.jsonc`, turning off the `*.workers.dev` URL. Default: on. |
+| `PREVIEW_URLS` | no | `false`, `0` or `off` sets `preview_urls: false` in the generated `wrangler.jsonc`, so Previews get no URL. Default: on, also when `WORKERS_DEV` turns the `*.workers.dev` URL off. |
 | `VITE_BASE_PATH` | no | Base path, only when the app is served under a sub-path. Default `/`. |
 
 ## Development
