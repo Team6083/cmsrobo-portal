@@ -4,7 +4,24 @@
   },
   "oidc": {
     "authority": "https://keycloak.example.org/realms/example",
-    "clientId": "cmsrobo-portal",
+    "clientId": "cmsrobo-portal-web",
     "scope": "openid profile email"
-  }
+  },
+  "orgName": "Example Robotics",
+  "services": [
+    {
+      "url": "https://wiki.example.org/",
+      "name": "Wiki",
+      "description": { "en": "Guides, rules and documentation.", "zh-TW": "教學、規範與文件。" },
+      "icon": "book"
+    },
+    {
+      "url": "https://archive.example.org/",
+      "name": { "en": "Web archive", "zh-TW": "網頁封存" },
+      "description": { "en": "Saved copies of web pages.", "zh-TW": "保存網頁的副本。" },
+      "note": { "en": "Ask an admin for access.", "zh-TW": "需要權限請聯絡管理員。" },
+      "icon": "archive",
+      "beta": true
+    }
+  ]
 }

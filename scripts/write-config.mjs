@@ -11,8 +11,12 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { configIssues } from "../app/config-schema.ts";
+
 const CLIENT_DIR = "build/client";
-const WORKER_NAME = "cmsrobo-portal";
+// The Worker's name: WORKER_NAME, else the package name.
+const WORKER_NAME =
+  process.env.WORKER_NAME || JSON.parse(readFileSync("package.json", "utf8")).name;
 // Raise deliberately, and test, when a newer Workers runtime is needed.
 const COMPATIBILITY_DATE = "2026-12-01";
 
@@ -23,14 +27,6 @@ function fail(issues) {
   console.error("write-config: APP_CONFIG is invalid:");
   for (const issue of issues) console.error(`  - ${issue}`);
   process.exit(1);
-}
-
-function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function nonEmptyString(value) {
-  return typeof value === "string" && value.trim() !== "";
 }
 
 /** Only a plain https origin may go into the CSP. */
@@ -63,37 +59,20 @@ function readAppConfig() {
   } catch {
     fail(["APP_CONFIG is not valid JSON"]);
   }
-  if (!isRecord(config)) fail(["APP_CONFIG is not a JSON object"]);
-
-  const issues = [];
+  // The same checks the app runs on config.json at start-up, then the
+  // deployment's own: every origin the app calls goes into connect-src and
+  // must be https. Problems from both are reported together.
+  const issues = configIssues(config);
   const origins = new Set();
-
-  if ("apiBaseUrl" in config) issues.push("apiBaseUrl is not used; list APIs under apis");
-  if (!isRecord(config.apis)) {
-    issues.push("apis is missing");
-  } else {
-    for (const [name, api] of Object.entries(config.apis)) {
-      const path = `apis.${name}.baseUrl`;
-      if (!isRecord(api) || !nonEmptyString(api.baseUrl)) {
-        issues.push(`${path} is missing or empty`);
-        continue;
-      }
-      const origin = originOf(api.baseUrl, path, issues);
-      if (origin) origins.add(origin);
-    }
+  const addOrigin = (value, path) => {
+    if (typeof value !== "string" || value.trim() === "") return; // reported above
+    const origin = originOf(value, path, issues);
+    if (origin) origins.add(origin);
+  };
+  for (const [name, api] of Object.entries(config?.apis ?? {})) {
+    addOrigin(api?.baseUrl, `apis.${name}.baseUrl`);
   }
-
-  if (!isRecord(config.oidc)) {
-    issues.push("oidc is missing");
-  } else {
-    for (const key of ["authority", "clientId", "scope"]) {
-      if (!nonEmptyString(config.oidc[key])) issues.push(`oidc.${key} is missing or empty`);
-    }
-    if (nonEmptyString(config.oidc.authority)) {
-      const origin = originOf(config.oidc.authority, "oidc.authority", issues);
-      if (origin) origins.add(origin);
-    }
-  }
+  addOrigin(config?.oidc?.authority, "oidc.authority");
 
   if (issues.length > 0) fail(issues);
   return { config, origins: [...origins] };

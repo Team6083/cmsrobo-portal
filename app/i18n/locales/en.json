@@ -1,0 +1,29 @@
+{
+  "app": {
+    "name": "Portal",
+    "home": "Services"
+  },
+  "home": {
+    "title": "Team services",
+    "description": "Sign in to each service with your team (single sign-on) account.",
+    "beta": "Beta",
+    "open": "Open {{name}}",
+    "emptyTitle": "No services yet",
+    "emptyDescription": "Add them under services in config.json."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The requested page could not be found."
+  },
+  "error": {
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred."
+  },
+  "backHome": "Back to home",
+  "auth": {
+    "signingIn": "Signing in…",
+    "failedTitle": "Couldn't sign in",
+    "failedDescription": "Sign-in didn't finish. Try again; if it keeps failing, contact the IT team.",
+    "tryAgain": "Try again"
+  }
+}

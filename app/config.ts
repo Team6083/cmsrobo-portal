@@ -1,46 +1,15 @@
 import { ConfigError, createRuntimeConfig } from "@team6083/ui";
 
-// config.json lists every API under `apis`, keyed by service name.
-// TODO: switch to the @team6083/ui parser once it accepts `apis`
-// (https://github.com/Team6083/ui/issues/71).
-export type AppConfig = {
-  apis: Record<string, { baseUrl: string }>;
-  oidc: { authority: string; clientId: string; scope: string };
-};
+import { configIssues, normalizeConfig, type AppConfig } from "./config-schema";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+export type { AppConfig, LocalizedText, ServiceConfig, ServiceIcon } from "./config-schema";
 
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.trim() !== "";
-}
-
+// The app checks config.json itself because @team6083/ui doesn't accept `apis`
+// yet (https://github.com/Team6083/ui/issues/71).
 export function parseConfig(raw: unknown): AppConfig {
-  if (!isRecord(raw)) throw new ConfigError(["config.json is not a JSON object"]);
-  const issues: string[] = [];
-
-  if ("apiBaseUrl" in raw) issues.push("apiBaseUrl is not used; list APIs under apis");
-  if (!isRecord(raw.apis)) {
-    issues.push("apis is missing");
-  } else {
-    for (const [name, api] of Object.entries(raw.apis)) {
-      if (!isRecord(api) || !isNonEmptyString(api.baseUrl)) {
-        issues.push(`apis.${name}.baseUrl is missing or empty`);
-      }
-    }
-  }
-
-  if (!isRecord(raw.oidc)) {
-    issues.push("oidc is missing");
-  } else {
-    for (const key of ["authority", "clientId", "scope"]) {
-      if (!isNonEmptyString(raw.oidc[key])) issues.push(`oidc.${key} is missing or empty`);
-    }
-  }
-
+  const issues = configIssues(raw);
   if (issues.length > 0) throw new ConfigError(issues);
-  return raw as AppConfig;
+  return normalizeConfig(raw);
 }
 
 export const { RuntimeConfigProvider, useRuntimeConfig } =

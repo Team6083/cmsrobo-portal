@@ -9,8 +9,20 @@ The build contains no environment-specific values. At start-up the app fetches `
 | `apis` | yes | The APIs the app calls, keyed by service name. |
 | `apis.<name>.baseUrl` | yes | Base URL of that API. Must be `https` in deployed builds. |
 | `oidc.authority` | yes | Keycloak realm URL (the OIDC issuer). Must be `https` in deployed builds. |
-| `oidc.clientId` | yes | Keycloak client ID of this app. |
+| `oidc.clientId` | yes | Keycloak client ID of this app (`cmsrobo-portal-web`, see [keycloak.md](keycloak.md)). |
 | `oidc.scope` | yes | Scopes to request, space-separated. |
+| `orgName` | no | The organization's display name, shown in the header, footer and page title. |
+| `services` | no | The home page's links, in order. Default: none. |
+| `services[].url` | yes | The service's address; `http` or `https` only. |
+| `services[].name` | yes | Its name. |
+| `services[].description` | no | One line on what it is for. |
+| `services[].note` | no | Who may use it or how to get access, in small print. |
+| `services[].icon` | no | One of `archive`, `book`, `chart`, `clock`, `folder`, `key`, `link`, `mail`, `message`, `printer`, `scan`, `tag`. Default `link`. |
+| `services[].beta` | no | `true` shows a beta badge. |
+
+Text fields (`name`, `description`, `note`) take a string, or an object keyed by locale (`{"en": "...", "zh-TW": "..."}`); English is the fallback.
+
+Nothing about the organization is in the repository: its name, its services and its Keycloak address all come from `config.json`.
 
 `config.example.json` shows the shape. `apiBaseUrl` is not used; every API goes under `apis`, even when there is only one. In code, read a base URL with `useApiBaseUrl("<name>")` from `app/config.ts`.
 
@@ -22,6 +34,8 @@ The origins of every `apis.<name>.baseUrl` and of `oidc.authority` are added to 
 | --- | --- | --- |
 | `VITE_COMMIT_SHA` | yes, for production builds | Git commit of the build. Written to `version.json`. |
 | `APP_CONFIG` | no | The whole `config.json` as JSON. When set, `npm run build:cloudflare` validates it and writes `build/client/config.json`. |
+| `VITE_BUILD_DATE` | no | ISO time the build ran, shown in the build details. |
+| `WORKER_NAME` | no | Name of the Cloudflare Worker in the generated `wrangler.jsonc`. Default: the package name. |
 | `VITE_BASE_PATH` | no | Base path, only when the app is served under a sub-path. Default `/`. |
 
 ## Development

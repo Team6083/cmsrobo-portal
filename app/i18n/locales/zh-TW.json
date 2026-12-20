@@ -1,0 +1,29 @@
+{
+  "app": {
+    "name": "入口網站",
+    "home": "服務"
+  },
+  "home": {
+    "title": "團隊服務",
+    "description": "各項服務都用團隊的單一登入帳號登入。",
+    "beta": "測試中",
+    "open": "開啟 {{name}}",
+    "emptyTitle": "還沒有服務",
+    "emptyDescription": "在 config.json 的 services 加上服務。"
+  },
+  "notFound": {
+    "title": "找不到頁面",
+    "description": "找不到你要的頁面。"
+  },
+  "error": {
+    "title": "發生錯誤",
+    "description": "發生了預期外的錯誤。"
+  },
+  "backHome": "回到首頁",
+  "auth": {
+    "signingIn": "登入中…",
+    "failedTitle": "無法登入",
+    "failedDescription": "登入沒有完成，請再試一次；一直失敗的話請聯絡資訊部門。",
+    "tryAgain": "再試一次"
+  }
+}

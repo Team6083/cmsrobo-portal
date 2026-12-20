@@ -1,0 +1,140 @@
+// The shape of config.json and its checks. Shared by the app (at start-up)
+// and scripts/write-config.mjs (at build time), so both accept the same file.
+// No imports: Node runs this file directly in write-config.mjs.
+
+/** The icons a service may name in config.json. */
+export const SERVICE_ICONS = [
+  "archive",
+  "book",
+  "chart",
+  "clock",
+  "folder",
+  "key",
+  "link",
+  "mail",
+  "message",
+  "printer",
+  "scan",
+  "tag",
+] as const;
+export type ServiceIcon = (typeof SERVICE_ICONS)[number];
+
+/** Text in one language, or keyed by locale (`en`, `zh-TW`); `en` is the fallback. */
+export type LocalizedText = string | Record<string, string>;
+
+/** A link on the home page. */
+export type ServiceConfig = {
+  url: string;
+  name: LocalizedText;
+  description?: LocalizedText;
+  /** Who may use it or how to get access. */
+  note?: LocalizedText;
+  icon?: ServiceIcon;
+  /** Shown with a badge while it is still being tested. */
+  beta?: boolean;
+};
+
+export type AppConfig = {
+  /** Every API the app calls, keyed by service name. */
+  apis: Record<string, { baseUrl: string }>;
+  oidc: { authority: string; clientId: string; scope: string };
+  /** The organization's display name, shown in the header, footer and title. */
+  orgName?: string;
+  /** The home page's links, in order. */
+  services: ServiceConfig[];
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+/** Only http(s) links, so a config can't smuggle in javascript: URLs. */
+function isWebUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "https:" || protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function localizedTextIssue(value: unknown, path: string): string | undefined {
+  if (isNonEmptyString(value)) return undefined;
+  if (isRecord(value)) {
+    const entries = Object.entries(value);
+    if (entries.length > 0 && entries.every(([, text]) => isNonEmptyString(text))) {
+      return undefined;
+    }
+  }
+  return `${path} must be a non-empty string or an object of non-empty strings keyed by locale`;
+}
+
+function serviceIssues(service: unknown, path: string): string[] {
+  if (!isRecord(service)) return [`${path} is not an object`];
+  const issues: string[] = [];
+  if (!isWebUrl(service.url)) issues.push(`${path}.url must be an http or https URL`);
+  const nameIssue = localizedTextIssue(service.name, `${path}.name`);
+  if (nameIssue) issues.push(nameIssue);
+  for (const key of ["description", "note"] as const) {
+    if (service[key] === undefined) continue;
+    const issue = localizedTextIssue(service[key], `${path}.${key}`);
+    if (issue) issues.push(issue);
+  }
+  if (service.icon !== undefined && !SERVICE_ICONS.includes(service.icon as ServiceIcon)) {
+    issues.push(`${path}.icon must be one of ${SERVICE_ICONS.join(", ")}`);
+  }
+  if (service.beta !== undefined && typeof service.beta !== "boolean") {
+    issues.push(`${path}.beta must be true or false`);
+  }
+  return issues;
+}
+
+/** Every problem in config.json, so they can be fixed in one pass; empty when valid. */
+export function configIssues(raw: unknown): string[] {
+  if (!isRecord(raw)) return ["config.json is not a JSON object"];
+  const issues: string[] = [];
+
+  if ("apiBaseUrl" in raw) issues.push("apiBaseUrl is not used; list APIs under apis");
+  if (!isRecord(raw.apis)) {
+    issues.push("apis is missing");
+  } else {
+    for (const [name, api] of Object.entries(raw.apis)) {
+      if (!isRecord(api) || !isNonEmptyString(api.baseUrl)) {
+        issues.push(`apis.${name}.baseUrl is missing or empty`);
+      }
+    }
+  }
+
+  if (!isRecord(raw.oidc)) {
+    issues.push("oidc is missing");
+  } else {
+    for (const key of ["authority", "clientId", "scope"]) {
+      if (!isNonEmptyString(raw.oidc[key])) issues.push(`oidc.${key} is missing or empty`);
+    }
+  }
+
+  if (raw.orgName !== undefined && !isNonEmptyString(raw.orgName)) {
+    issues.push("orgName must be a non-empty string when set");
+  }
+
+  if (raw.services !== undefined) {
+    if (!Array.isArray(raw.services)) {
+      issues.push("services must be an array");
+    } else {
+      raw.services.forEach((service, i) => issues.push(...serviceIssues(service, `services[${i}]`)));
+    }
+  }
+
+  return issues;
+}
+
+/** The config with defaults filled in; call only when configIssues found nothing. */
+export function normalizeConfig(raw: unknown): AppConfig {
+  const config = raw as Omit<AppConfig, "services"> & { services?: ServiceConfig[] };
+  return { ...config, services: config.services ?? [] };
+}

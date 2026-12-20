@@ -1,6 +1,6 @@
 # cmsrobo-portal
 
-The CMS Robotics portal: a single-page app built with React Router (SPA mode), Vite and Chakra UI v3 with the team theme from `@team6083/ui`. It is served as static files from Cloudflare Workers static assets.
+The team portal: a home page that links to the team's services, as a single-page app built with React Router (SPA mode), Vite and Chakra UI v3 with the team theme from `@team6083/ui`. It is served as static files from Cloudflare Workers static assets.
 
 ## Development
 
