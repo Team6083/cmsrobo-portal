@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { useAuth } from "react-oidc-context";
 import {
   isRouteErrorResponse,
   Link,
@@ -9,12 +11,14 @@ import {
   ScrollRestoration,
 } from "react-router";
 
-import { Box, Button, Code, Text } from "@chakra-ui/react";
+import { Box, Button, Center, Code, Spinner, Text } from "@chakra-ui/react";
 import {
   AccountMenu,
   AppCommitProvider,
   AppShell,
   BuildInfo,
+  ConfigError,
+  ConfigErrorPage,
   LanguageMenu,
   SignInButton,
   SignOutMenuItem,
@@ -23,14 +27,37 @@ import {
   UiProvider,
   useFrontendOutdated,
 } from "@team6083/ui";
-import { useTranslation } from "react-i18next";
-import { useAuth } from "react-oidc-context";
 import { LuFileQuestion, LuTriangleAlert } from "react-icons/lu";
 
 import type { Route } from "./+types/root";
 import { AuthProvider, useSignIn, useSignOut } from "./auth";
-import { RuntimeConfigProvider, useRuntimeConfig } from "./config";
+import { loadConfig, useRuntimeConfig } from "./config";
 import i18n, { detectLanguage, LANGUAGE_OPTIONS, setLanguage } from "./i18n";
+
+export async function clientLoader() {
+  // Before the first render, so the page never shows in the wrong language.
+  await i18n.changeLanguage(detectLanguage());
+  return { config: await loadConfig() };
+}
+
+// config.json is read once per page load; navigating doesn't reload it.
+export function shouldRevalidate() {
+  return false;
+}
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  const orgName = loaderData?.config.orgName;
+  return [{ title: [i18n.t("app.name"), orgName].filter(Boolean).join(" · ") }];
+}
+
+/** While config.json loads; also what the static index.html shows. */
+export function HydrateFallback() {
+  return (
+    <Center minH="60vh">
+      <Spinner color="fg.muted" />
+    </Center>
+  );
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { i18n } = useTranslation();
@@ -58,22 +85,16 @@ export default function App() {
     url: `${import.meta.env.BASE_URL}version.json`,
   });
 
-  useEffect(() => {
-    void i18n.changeLanguage(detectLanguage());
-  }, []);
-
-  // Nothing else initializes until config.json has loaded.
+  // Rendered only once clientLoader has loaded config.json.
   return (
-    <RuntimeConfigProvider>
-      <AuthProvider>
-        <AppCommitProvider buildCommit={null} frontendOutdated={frontendOutdated}>
-          <Frame>
-            <Outlet />
-          </Frame>
-          <Toaster />
-        </AppCommitProvider>
-      </AuthProvider>
-    </RuntimeConfigProvider>
+    <AuthProvider>
+      <AppCommitProvider buildCommit={null} frontendOutdated={frontendOutdated}>
+        <Frame>
+          <Outlet />
+        </Frame>
+        <Toaster />
+      </AppCommitProvider>
+    </AuthProvider>
   );
 }
 
@@ -124,6 +145,13 @@ function Account() {
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const { t } = useTranslation();
+
+  useEffect(() => {
+    void i18n.changeLanguage(detectLanguage());
+  }, []);
+
+  if (error instanceof ConfigError) return <ConfigErrorPage as="main" error={error} />;
+
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   let title = t("error.title");
   let description = t("error.description");
@@ -138,10 +166,6 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     description = error.message;
     stack = error.stack;
   }
-
-  useEffect(() => {
-    void i18n.changeLanguage(detectLanguage());
-  }, []);
 
   return (
     <StatusPage

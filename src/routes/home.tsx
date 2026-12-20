@@ -8,12 +8,11 @@ import { localize, SERVICE_ICON } from "../services";
 
 export default function Home() {
   const { t, i18n } = useTranslation();
-  const { orgName, services } = useRuntimeConfig();
+  const { services } = useRuntimeConfig();
   const text = (value: Parameters<typeof localize>[0]) => localize(value, i18n.language);
 
   return (
     <Stack gap="6">
-      <title>{[t("app.name"), orgName].filter(Boolean).join(" · ")}</title>
       <TitleBar level={1} title={t("home.title")} description={t("home.description")} />
       {services.length === 0 ? (
         <EmptyState

@@ -1,4 +1,5 @@
-import { ConfigError, createRuntimeConfig } from "@team6083/ui";
+import { ConfigError, loadRuntimeConfig } from "@team6083/ui";
+import { useRouteLoaderData } from "react-router";
 
 import { configIssues, normalizeConfig, type AppConfig } from "./config-schema";
 
@@ -12,11 +13,20 @@ export function parseConfig(raw: unknown): AppConfig {
   return normalizeConfig(raw);
 }
 
-export const { RuntimeConfigProvider, useRuntimeConfig } =
-  createRuntimeConfig<AppConfig>({
-    parse: parseConfig,
-    basePath: import.meta.env.BASE_URL,
-  });
+/**
+ * Fetches and checks config.json (root's clientLoader). Throws a ConfigError,
+ * which root's ErrorBoundary shows as the configuration error page.
+ */
+export function loadConfig(): Promise<AppConfig> {
+  return loadRuntimeConfig({ parse: parseConfig, basePath: import.meta.env.BASE_URL });
+}
+
+/** config.json, as root's clientLoader loaded it; only below root's App. */
+export function useRuntimeConfig(): AppConfig {
+  const data = useRouteLoaderData("root") as { config: AppConfig } | undefined;
+  if (!data) throw new Error("useRuntimeConfig is used outside the app, before config.json has loaded");
+  return data.config;
+}
 
 /** The base URL of one API from config.json; throws if it isn't configured. */
 export function useApiBaseUrl(name: string): string {

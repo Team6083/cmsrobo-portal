@@ -23,6 +23,7 @@ test.describe("in Traditional Chinese", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "團隊服務" })).toBeVisible();
     await expect(page.getByText("網頁封存")).toBeVisible();
+    await expect(page).toHaveTitle("入口網站 · Example Robotics");
   });
 });
 
@@ -37,4 +38,5 @@ test("shows the configuration error page without config.json", async ({ page }) 
   await page.route("**/config.json", (route) => route.fulfill({ status: 404, body: "" }));
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Couldn't load the configuration" })).toBeVisible();
+  await expect(page).toHaveTitle("Portal");
 });
