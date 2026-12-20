@@ -53,6 +53,7 @@ describe("write-config", () => {
       "connect-src 'self' https://orders.example.org https://parts.example.org https://auth.example.org https://cloudflareinsights.com",
     );
     expect(csp).toContain("style-src 'self' 'unsafe-inline'");
+    expect(csp).toContain("img-src 'self' data: https:");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
     expect(headers).toContain("X-Content-Type-Options: nosniff");

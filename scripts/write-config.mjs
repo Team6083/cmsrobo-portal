@@ -104,7 +104,8 @@ function contentSecurityPolicy(connectOrigins, scriptHashes) {
     "default-src 'none'",
     `script-src 'self' ${[...scriptHashes, ANALYTICS_SCRIPT].join(" ")}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    // Avatars come from the OIDC `picture` claim, hosted wherever the identity provider keeps them.
+    "img-src 'self' data: https:",
     "font-src 'self'",
     `connect-src 'self' ${[...connectOrigins, ANALYTICS_CONNECT].join(" ")}`,
     "manifest-src 'self'",
