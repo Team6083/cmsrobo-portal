@@ -24,6 +24,9 @@
     "title": "Something went wrong",
     "description": "An unexpected error occurred."
   },
+  "account": {
+    "manage": "Manage account"
+  },
   "backHome": "Back to home",
   "auth": {
     "signingIn": "Signing in…",

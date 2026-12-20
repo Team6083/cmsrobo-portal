@@ -11,7 +11,7 @@ import {
   ScrollRestoration,
 } from "react-router";
 
-import { Box, Button, Center, Code, Spinner, Text } from "@chakra-ui/react";
+import { Box, Button, Center, Code, Menu, Spinner, Text } from "@chakra-ui/react";
 import {
   AccountMenu,
   AppCommitProvider,
@@ -27,7 +27,7 @@ import {
   UiProvider,
   useFrontendOutdated,
 } from "@team6083/ui";
-import { LuFileQuestion, LuTriangleAlert } from "react-icons/lu";
+import { LuFileQuestion, LuKeyRound, LuTriangleAlert } from "react-icons/lu";
 
 import type { Route } from "./+types/root";
 import { AuthProvider, useSignIn, useSignOut } from "./auth";
@@ -122,7 +122,8 @@ function Frame({ children }: { children: React.ReactNode }) {
 }
 
 function Account() {
-  const { i18n } = useTranslation();
+  const { oidc } = useRuntimeConfig();
+  const { t, i18n } = useTranslation();
   const auth = useAuth();
   const signIn = useSignIn();
   const signOut = useSignOut();
@@ -132,7 +133,18 @@ function Account() {
 
   const { name, preferred_username, email, picture } = auth.user.profile;
   return (
-    <AccountMenu name={name ?? preferred_username ?? ""} image={picture} detail={email}>
+    <AccountMenu
+      name={name ?? preferred_username ?? ""}
+      image={picture}
+      detail={email}
+      onSelect={(value) => {
+        if (value === "account") window.location.assign(oidc?.authority ?? "/account");
+      }}
+    >
+      <Menu.Item value="account">
+        <LuKeyRound />
+        {t("account.manage")}
+      </Menu.Item>
       <LanguageMenu
         languages={LANGUAGE_OPTIONS}
         value={i18n.language}

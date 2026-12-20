@@ -24,6 +24,9 @@
     "title": "發生錯誤",
     "description": "發生了預期外的錯誤。"
   },
+  "account": {
+    "manage": "管理帳號"
+  },
   "backHome": "回到首頁",
   "auth": {
     "signingIn": "登入中…",
