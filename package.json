@@ -6,7 +6,8 @@
     "build": "react-router build",
     "build:cloudflare": "react-router build && node scripts/write-config.mjs",
     "dev": "react-router dev",
-    "typecheck": "react-router typegen && tsc"
+    "typecheck": "react-router typegen && tsc",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@chakra-ui/react": "^3.38.0",
@@ -24,11 +25,16 @@
     "react-router": "^8.5.5"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@react-router/dev": "^8.5.5",
     "@types/node": "^22",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
     "vite": "^8.0.3"
   },
   "engines": {
