@@ -20,6 +20,7 @@ import {
   ConfigError,
   ConfigErrorPage,
   LanguageMenu,
+  memberDisplayName,
   SignInButton,
   SignOutMenuItem,
   StatusPage,
@@ -131,12 +132,12 @@ function Account() {
   if (auth.isLoading) return null;
   if (!auth.user) return <SignInButton onClick={signIn} />;
 
-  const { name, preferred_username, email, picture } = auth.user.profile;
+  const { profile } = auth.user;
   return (
     <AccountMenu
-      name={name ?? preferred_username ?? ""}
-      image={picture}
-      detail={email}
+      name={memberDisplayName(profile) || (profile.preferred_username ?? "")}
+      image={profile.picture}
+      detail={profile.email}
       onSelect={(value) => {
         if (value === "account") window.location.assign(oidc?.authority ?? "/account");
       }}
