@@ -5,3 +5,7 @@
 # React Router
 /.react-router/
 /build/
+
+# Runtime config and generated Cloudflare config
+/config.local.json
+/wrangler.jsonc

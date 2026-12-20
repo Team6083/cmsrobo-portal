@@ -1,0 +1,10 @@
+{
+  "apis": {
+    "example": { "baseUrl": "http://localhost:8080" }
+  },
+  "oidc": {
+    "authority": "https://keycloak.example.org/realms/example",
+    "clientId": "cmsrobo-portal",
+    "scope": "openid profile email"
+  }
+}

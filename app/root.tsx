@@ -4,28 +4,28 @@ import {
   Meta,
   Outlet,
   Scripts,
+  Link,
   ScrollRestoration,
 } from "react-router";
 
-import type { Route } from "./+types/root";
-import "./app.css";
+import { Box, Button, Code } from "@chakra-ui/react";
+import {
+  AppCommitProvider,
+  AppOutdatedBanner,
+  StatusPage,
+  Toaster,
+  UiProvider,
+  useFrontendOutdated,
+} from "@team6083/ui";
+import { LuFileQuestion, LuTriangleAlert } from "react-icons/lu";
 
-export const links: Route.LinksFunction = () => [
-  { rel: "preconnect", href: "https://fonts.googleapis.com" },
-  {
-    rel: "preconnect",
-    href: "https://fonts.gstatic.com",
-    crossOrigin: "anonymous",
-  },
-  {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
-  },
-];
+import type { Route } from "./+types/root";
+import { RuntimeConfigProvider } from "./config";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // next-themes sets the color-mode class on <html> before hydration.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -33,7 +33,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body>
-        {children}
+        <UiProvider locale="en">{children}</UiProvider>
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -42,34 +42,58 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  const frontendOutdated = useFrontendOutdated({
+    buildCommit: import.meta.env.VITE_COMMIT_SHA,
+    url: `${import.meta.env.BASE_URL}version.json`,
+  });
+
+  // Nothing else initializes until config.json has loaded.
+  return (
+    <RuntimeConfigProvider>
+      <AppCommitProvider buildCommit={null} frontendOutdated={frontendOutdated}>
+        <AppOutdatedBanner />
+        <Outlet />
+        <Toaster />
+      </AppCommitProvider>
+    </RuntimeConfigProvider>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
+  const notFound = isRouteErrorResponse(error) && error.status === 404;
+  let title = "Something went wrong";
+  let description = "An unexpected error occurred.";
   let stack: string | undefined;
 
-  if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
-    details =
-      error.status === 404
-        ? "The requested page could not be found."
-        : error.statusText || details;
-  } else if (import.meta.env.DEV && error && error instanceof Error) {
-    details = error.message;
+  if (notFound) {
+    title = "Page not found";
+    description = "The requested page could not be found.";
+  } else if (isRouteErrorResponse(error)) {
+    description = error.statusText || description;
+  } else if (import.meta.env.DEV && error instanceof Error) {
+    description = error.message;
     stack = error.stack;
   }
 
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>{message}</h1>
-      <p>{details}</p>
+    <StatusPage
+      as="main"
+      icon={notFound ? <LuFileQuestion /> : <LuTriangleAlert />}
+      title={title}
+      description={description}
+      actions={
+        <Button asChild variant="outline">
+          <Link to="/">Back to home</Link>
+        </Button>
+      }
+    >
       {stack && (
-        <pre className="w-full p-4 overflow-x-auto">
-          <code>{stack}</code>
-        </pre>
+        <Box w="full" textAlign="start" overflowX="auto">
+          <Code as="pre" display="block" p="4">
+            {stack}
+          </Code>
+        </Box>
       )}
-    </main>
+    </StatusPage>
   );
 }
