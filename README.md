@@ -36,4 +36,4 @@ This deploys `build/client` with SPA fallback (`not_found_handling = "single-pag
 
 ## Styling
 
-Styling uses [Chakra UI v3](https://chakra-ui.com/) with the team theme from `@team6083/ui`. `UiProvider` in `app/root.tsx` sets up the theme and color mode.
+Styling uses [Chakra UI v3](https://chakra-ui.com/) with the team theme from `@team6083/ui`. `UiProvider` in `src/root.tsx` sets up the theme and color mode.

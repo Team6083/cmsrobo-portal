@@ -24,7 +24,7 @@ Text fields (`name`, `description`, `note`) take a string, or an object keyed by
 
 Nothing about the organization is in the repository: its name, its services and its Keycloak address all come from `config.json`.
 
-`config.example.json` shows the shape. `apiBaseUrl` is not used; every API goes under `apis`, even when there is only one. In code, read a base URL with `useApiBaseUrl("<name>")` from `app/config.ts`.
+`config.example.json` shows the shape. `apiBaseUrl` is not used; every API goes under `apis`, even when there is only one. In code, read a base URL with `useApiBaseUrl("<name>")` from `src/config.ts`.
 
 The origins of every `apis.<name>.baseUrl` and of `oidc.authority` are added to the CSP `connect-src`.
 

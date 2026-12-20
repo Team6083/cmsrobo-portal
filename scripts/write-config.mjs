@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { configIssues } from "../app/config-schema.ts";
+import { configIssues } from "../src/config-schema.ts";
 
 const CLIENT_DIR = "build/client";
 // The Worker's name: WORKER_NAME, else the package name.
