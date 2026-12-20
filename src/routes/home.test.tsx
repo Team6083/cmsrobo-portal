@@ -4,7 +4,7 @@ import { I18nextProvider } from "react-i18next";
 
 import type { AppConfig } from "../config";
 import i18n from "../i18n";
-import Home, { latestNews } from "./home";
+import Home, { groupServices, latestNews } from "./home";
 
 let config: AppConfig;
 vi.mock("../config", () => ({ useRuntimeConfig: () => config }));
@@ -31,6 +31,7 @@ beforeEach(async () => {
     apis: {},
     oidc: { authority: "https://auth.example.org/realms/x", clientId: "app-web", scope: "openid" },
     orgName: "Example Robotics",
+    categories: [],
     news: [
       { text: "Old news", date: "2026-11-02" },
       {
@@ -121,6 +122,28 @@ describe("Home", () => {
     }
   });
 
+  it("lists services under their categories, the rest under Other", async () => {
+    config = {
+      ...config,
+      categories: [{ id: "docs", name: { en: "Documents", "zh-TW": "文件" } }],
+      services: config.services.map((service, i) =>
+        i === 0 ? { ...service, category: "docs" } : service,
+      ),
+    };
+    renderHome();
+    const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Documents", "Other"]);
+    expect(screen.getByRole("heading", { level: 4, name: "Open Wiki" })).toBeInTheDocument();
+    await i18n.changeLanguage("zh-TW");
+    expect(await screen.findByRole("heading", { level: 3, name: "文件" })).toBeInTheDocument();
+  });
+
+  it("shows no category headings when none is in use", () => {
+    renderHome();
+    expect(screen.queryByRole("heading", { name: "Other" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Open Wiki" })).toBeInTheDocument();
+  });
+
   it("says so when no service is configured", () => {
     config = { ...config, services: [] };
     renderHome();
@@ -135,5 +158,28 @@ describe("latestNews", () => {
     const c = { text: "c", date: "2026-12-05" };
     expect(latestNews([a, b, c])).toBe(b);
     expect(latestNews([])).toBeUndefined();
+  });
+});
+
+describe("groupServices", () => {
+  const wiki = { url: "https://wiki/", name: "Wiki", category: "docs" };
+  const chat = { url: "https://chat/", name: "Chat", category: "talk" };
+  const misc = { url: "https://misc/", name: "Misc" };
+
+  it("follows the categories' order and leaves out empty ones", () => {
+    const categories = [
+      { id: "talk", name: "Talk" },
+      { id: "empty", name: "Empty" },
+      { id: "docs", name: "Docs" },
+    ];
+    expect(groupServices([wiki, misc, chat], categories)).toEqual([
+      { category: categories[0], services: [chat] },
+      { category: categories[2], services: [wiki] },
+      { services: [misc] },
+    ]);
+  });
+
+  it("puts everything in one group without categories", () => {
+    expect(groupServices([wiki, misc], [])).toEqual([{ services: [wiki, misc] }]);
   });
 });

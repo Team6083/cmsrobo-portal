@@ -11,6 +11,7 @@
     "title": "Team services",
     "description": "Sign in to each service with your team (single sign-on) account.",
     "beta": "Beta",
+    "otherCategory": "Other",
     "open": "Open {{name}}",
     "emptyTitle": "No services yet",
     "emptyDescription": "Add them under services in config.json."

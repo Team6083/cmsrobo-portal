@@ -17,7 +17,12 @@ import { useAuth } from "react-oidc-context";
 import { useTranslation } from "react-i18next";
 import { LuCalendar, LuExternalLink, LuLayoutGrid, LuMegaphone } from "react-icons/lu";
 
-import { useRuntimeConfig, type NewsConfig } from "../config";
+import {
+  useRuntimeConfig,
+  type CategoryConfig,
+  type NewsConfig,
+  type ServiceConfig,
+} from "../config";
 import { localize, SERVICE_ICON } from "../services";
 
 /** The newest notice by date; ties go to the one listed first. */
@@ -47,7 +52,7 @@ function AtAGlance() {
   const latestText = latest && localize(latest.text, i18n.language);
 
   return (
-    <Stack as="section" aria-label={t("home.atAGlance")} gap="2" py={{ base: "2", md: "6" }}>
+    <Stack as="section" aria-label={t("home.atAGlance")} gap="2">
       <Heading as="h1" size={{ base: "3xl", md: "4xl" }} fontWeight="normal">
         {greeting}
       </Heading>
@@ -79,15 +84,40 @@ function AtAGlance() {
   );
 }
 
+export type ServiceGroup = { category?: CategoryConfig; services: ServiceConfig[] };
+
+/**
+ * Services under their categories, in the categories' order, leaving out empty
+ * ones; those without a category come last. With no category in use, one
+ * group without a heading.
+ */
+export function groupServices(
+  services: ServiceConfig[],
+  categories: CategoryConfig[],
+): ServiceGroup[] {
+  const groups: ServiceGroup[] = categories
+    .map((category) => ({
+      category,
+      services: services.filter((service) => service.category === category.id),
+    }))
+    .filter((group) => group.services.length > 0);
+  const rest = services.filter(
+    (service) => !categories.some((category) => category.id === service.category),
+  );
+  if (rest.length > 0) groups.push({ services: rest });
+  return groups;
+}
+
 export default function Home() {
   const { t, i18n } = useTranslation();
-  const { services } = useRuntimeConfig();
+  const { services, categories } = useRuntimeConfig();
+  const groups = groupServices(services, categories);
   const text = (value: Parameters<typeof localize>[0]) => localize(value, i18n.language);
 
   return (<>
     <AtAGlance />
 
-    <Separator my="2" />
+    <Separator my="4" />
 
     <Stack gap="6">
       <TitleBar level={2} title={t("home.title")} description={t("home.description")} />
@@ -98,52 +128,62 @@ export default function Home() {
           description={t("home.emptyDescription")}
         />
       ) : (
-        <SimpleGrid columns={{ base: 1, sm: 2, lg: 3 }} gap="4">
-          {services.map((service) => {
-            const name = text(service.name);
-            return (
-              <LinkBox as="article" key={service.url}>
-                <Card.Root
-                  size="sm"
-                  h="full"
-                  transition="border-color 0.15s"
-                  _hover={{ borderColor: "colorPalette.solid" }}
-                  colorPalette="brand"
-                >
-                  <Card.Body gap="2">
-                    <Stack direction="row" align="center" gap="3">
-                      <Icon size="lg" color="colorPalette.fg" aria-hidden>
-                        {SERVICE_ICON[service.icon ?? "link"]}
-                      </Icon>
-                      <Card.Title flex="1">
-                        <LinkOverlay
-                          href={service.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={t("home.open", { name })}
-                        >
-                          {name}
-                        </LinkOverlay>
-                      </Card.Title>
-                      {service.beta && <Badge colorPalette="orange">{t("home.beta")}</Badge>}
-                      <Icon size="sm" color="fg.subtle" aria-hidden>
-                        <LuExternalLink />
-                      </Icon>
-                    </Stack>
-                    {service.description && (
-                      <Card.Description>{text(service.description)}</Card.Description>
-                    )}
-                    {service.note && (
-                      <Text textStyle="xs" color="fg.muted">
-                        {text(service.note)}
-                      </Text>
-                    )}
-                  </Card.Body>
-                </Card.Root>
-              </LinkBox>
-            );
-          })}
-        </SimpleGrid>
+        groups.map((group) => (
+          <Stack as="section" key={group.category?.id ?? ""} gap="3">
+            {groups.length > 1 && (
+              <TitleBar
+                level={3}
+                title={group.category ? text(group.category.name) : t("home.otherCategory")}
+              />
+            )}
+            <SimpleGrid columns={{ base: 1, sm: 2, lg: 3 }} gap="4">
+              {group.services.map((service) => {
+                const name = text(service.name);
+                return (
+                  <LinkBox as="article" key={service.url}>
+                    <Card.Root
+                      size="sm"
+                      h="full"
+                      transition="border-color 0.15s"
+                      _hover={{ borderColor: "colorPalette.solid" }}
+                      colorPalette="brand"
+                    >
+                      <Card.Body gap="2">
+                        <Stack direction="row" align="center" gap="3">
+                          <Icon size="lg" color="colorPalette.fg" aria-hidden>
+                            {SERVICE_ICON[service.icon ?? "link"]}
+                          </Icon>
+                          <Card.Title as={groups.length > 1 ? "h4" : "h3"} flex="1">
+                            <LinkOverlay
+                              href={service.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label={t("home.open", { name })}
+                            >
+                              {name}
+                            </LinkOverlay>
+                          </Card.Title>
+                          {service.beta && <Badge colorPalette="orange">{t("home.beta")}</Badge>}
+                          <Icon size="sm" color="fg.subtle" aria-hidden>
+                            <LuExternalLink />
+                          </Icon>
+                        </Stack>
+                        {service.description && (
+                          <Card.Description>{text(service.description)}</Card.Description>
+                        )}
+                        {service.note && (
+                          <Text textStyle="xs" color="fg.muted">
+                            {text(service.note)}
+                          </Text>
+                        )}
+                      </Card.Body>
+                    </Card.Root>
+                  </LinkBox>
+                );
+              })}
+            </SimpleGrid>
+          </Stack>
+        ))
       )}
     </Stack>
   </>);

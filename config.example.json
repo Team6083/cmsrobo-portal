@@ -14,12 +14,17 @@
       "date": "2026-12-20"
     }
   ],
+  "categories": [
+    { "id": "docs", "name": { "en": "Documents", "zh-TW": "文件" } },
+    { "id": "tools", "name": { "en": "Tools", "zh-TW": "工具" } }
+  ],
   "services": [
     {
       "url": "https://wiki.example.org/",
       "name": "Wiki",
       "description": { "en": "Guides, rules and documentation.", "zh-TW": "教學、規範與文件。" },
-      "icon": "book"
+      "icon": "book",
+      "category": "docs"
     },
     {
       "url": "https://archive.example.org/",
@@ -27,7 +32,8 @@
       "description": { "en": "Saved copies of web pages.", "zh-TW": "保存網頁的副本。" },
       "note": { "en": "Ask an admin for access.", "zh-TW": "需要權限請聯絡管理員。" },
       "icon": "archive",
-      "beta": true
+      "beta": true,
+      "category": "tools"
     }
   ]
 }

@@ -11,6 +11,7 @@
     "title": "團隊服務",
     "description": "各項服務都用團隊的單一登入帳號登入。",
     "beta": "測試中",
+    "otherCategory": "其他",
     "open": "開啟 {{name}}",
     "emptyTitle": "還沒有服務",
     "emptyDescription": "在 config.json 的 services 加上服務。"

@@ -32,6 +32,14 @@ export type ServiceConfig = {
   icon?: ServiceIcon;
   /** Shown with a badge while it is still being tested. */
   beta?: boolean;
+  /** The `id` of the category it is listed under. */
+  category?: string;
+};
+
+/** A heading the home page groups services under. */
+export type CategoryConfig = {
+  id: string;
+  name: LocalizedText;
 };
 
 /** A short notice for the top of the home page. */
@@ -50,6 +58,8 @@ export type AppConfig = {
   orgName?: string;
   /** The home page's links, in order. */
   services: ServiceConfig[];
+  /** The headings services are grouped under, in order. */
+  categories: CategoryConfig[];
   /** Notices; the home page shows the newest. */
   news: NewsConfig[];
 };
@@ -84,7 +94,7 @@ function localizedTextIssue(value: unknown, path: string): string | undefined {
   return `${path} must be a non-empty string or an object of non-empty strings keyed by locale`;
 }
 
-function serviceIssues(service: unknown, path: string): string[] {
+function serviceIssues(service: unknown, path: string, categoryIds: Set<string>): string[] {
   if (!isRecord(service)) return [`${path} is not an object`];
   const issues: string[] = [];
   if (!isWebUrl(service.url)) issues.push(`${path}.url must be an http or https URL`);
@@ -101,7 +111,38 @@ function serviceIssues(service: unknown, path: string): string[] {
   if (service.beta !== undefined && typeof service.beta !== "boolean") {
     issues.push(`${path}.beta must be true or false`);
   }
+  if (
+    service.category !== undefined &&
+    (typeof service.category !== "string" || !categoryIds.has(service.category))
+  ) {
+    issues.push(`${path}.category must be the id of one of the categories`);
+  }
   return issues;
+}
+
+/** Every problem in the categories, and the ids of the valid ones. */
+function categoryIssues(raw: unknown): { issues: string[]; ids: Set<string> } {
+  const ids = new Set<string>();
+  if (raw === undefined) return { issues: [], ids };
+  if (!Array.isArray(raw)) return { issues: ["categories must be an array"], ids };
+  const issues: string[] = [];
+  raw.forEach((category: unknown, i) => {
+    const path = `categories[${i}]`;
+    if (!isRecord(category)) {
+      issues.push(`${path} is not an object`);
+      return;
+    }
+    if (!isNonEmptyString(category.id)) {
+      issues.push(`${path}.id is missing or empty`);
+    } else if (ids.has(category.id)) {
+      issues.push(`${path}.id "${category.id}" is used by another category`);
+    } else {
+      ids.add(category.id);
+    }
+    const nameIssue = localizedTextIssue(category.name, `${path}.name`);
+    if (nameIssue) issues.push(nameIssue);
+  });
+  return { issues, ids };
 }
 
 function newsIssues(item: unknown, path: string): string[] {
@@ -150,11 +191,16 @@ export function configIssues(raw: unknown): string[] {
     issues.push("orgName must be a non-empty string when set");
   }
 
+  const categories = categoryIssues(raw.categories);
+  issues.push(...categories.issues);
+
   if (raw.services !== undefined) {
     if (!Array.isArray(raw.services)) {
       issues.push("services must be an array");
     } else {
-      raw.services.forEach((service, i) => issues.push(...serviceIssues(service, `services[${i}]`)));
+      raw.services.forEach((service, i) =>
+        issues.push(...serviceIssues(service, `services[${i}]`, categories.ids)),
+      );
     }
   }
 
@@ -171,7 +217,12 @@ export function configIssues(raw: unknown): string[] {
 
 /** The config with defaults filled in; call only when configIssues found nothing. */
 export function normalizeConfig(raw: unknown): AppConfig {
-  const config = raw as Omit<AppConfig, "services" | "news"> &
-    Partial<Pick<AppConfig, "services" | "news">>;
-  return { ...config, services: config.services ?? [], news: config.news ?? [] };
+  const config = raw as Omit<AppConfig, "services" | "categories" | "news"> &
+    Partial<Pick<AppConfig, "services" | "categories" | "news">>;
+  return {
+    ...config,
+    services: config.services ?? [],
+    categories: config.categories ?? [],
+    news: config.news ?? [],
+  };
 }

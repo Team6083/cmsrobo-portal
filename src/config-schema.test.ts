@@ -59,6 +59,31 @@ describe("configIssues", () => {
     expect(configIssues({ ...valid, services: {} })).toEqual(["services must be an array"]);
   });
 
+  it("accepts services that name a category", () => {
+    expect(
+      configIssues({
+        ...valid,
+        categories: [{ id: "docs", name: { en: "Documents", "zh-TW": "文件" } }],
+        services: [{ url: "https://wiki.example.org", name: "Wiki", category: "docs" }],
+      }),
+    ).toEqual([]);
+  });
+
+  it("names each problem in the categories", () => {
+    expect(
+      configIssues({
+        ...valid,
+        categories: [{ id: "docs", name: "Docs" }, { id: "docs", name: "Again" }, { name: "" }],
+        services: [{ url: "https://wiki.example.org", name: "Wiki", category: "tools" }],
+      }),
+    ).toEqual([
+      'categories[1].id "docs" is used by another category',
+      "categories[2].id is missing or empty",
+      "categories[2].name must be a non-empty string or an object of non-empty strings keyed by locale",
+      "services[0].category must be the id of one of the categories",
+    ]);
+  });
+
   it("accepts news with a date and an optional link", () => {
     expect(
       configIssues({
@@ -92,6 +117,10 @@ describe("configIssues", () => {
 describe("normalizeConfig", () => {
   it("defaults services to none", () => {
     expect(normalizeConfig(valid).services).toEqual([]);
+  });
+
+  it("defaults categories to none", () => {
+    expect(normalizeConfig(valid).categories).toEqual([]);
   });
 
   it("defaults news to none", () => {
