@@ -9,3 +9,7 @@
 # Runtime config and generated Cloudflare config
 /config.local.json
 /wrangler.jsonc
+
+# Playwright
+/test-results/
+/playwright-report/
