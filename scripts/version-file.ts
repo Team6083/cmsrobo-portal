@@ -2,7 +2,7 @@ import type { Plugin } from "vite";
 
 /**
  * Emits version.json ({ commit }) with the client build so open pages can
- * notice a newer deployment. Production builds need VITE_COMMIT_SHA.
+ * notice a newer deployment. Production builds need VITE_APP_COMMIT.
  */
 export function versionFile(): Plugin {
   let commit: string | undefined;
@@ -11,11 +11,11 @@ export function versionFile(): Plugin {
     name: "version-file",
     apply: "build",
     configResolved(config) {
-      commit = config.env.VITE_COMMIT_SHA;
+      commit = config.env.VITE_APP_COMMIT;
       production = config.isProduction;
     },
     buildStart() {
-      if (!commit && production) throw new Error("VITE_COMMIT_SHA is not set");
+      if (!commit && production) throw new Error("VITE_APP_COMMIT is not set");
     },
     generateBundle() {
       if (this.environment.name !== "client") return;

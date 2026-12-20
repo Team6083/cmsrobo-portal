@@ -17,12 +17,12 @@ The app reads its settings from `/config.json` at start-up. In development, `npm
 ## Building
 
 ```bash
-VITE_COMMIT_SHA=$(git rev-parse HEAD) \
+VITE_APP_COMMIT=$(git rev-parse HEAD) \
 APP_CONFIG="$(cat config.local.json)" \
 npm run build:cloudflare
 ```
 
-- `VITE_COMMIT_SHA` is required: the build embeds it and writes it to `version.json`, so open pages can tell when a newer version is deployed.
+- `VITE_APP_COMMIT` is required: the build embeds it and writes it to `version.json`, so open pages can tell when a newer version is deployed.
 - `scripts/write-config.mjs` runs after the build. It validates `APP_CONFIG` and writes `build/client/config.json`, `build/client/_headers` (CSP, security headers, caching) and `wrangler.jsonc`. An invalid `APP_CONFIG` fails the build. Without `APP_CONFIG`, no `config.json` is written and the deployer provides one.
 - `wrangler.jsonc` is generated and not committed. To change the Workers compatibility date, edit `COMPATIBILITY_DATE` in `scripts/write-config.mjs` and test.
 

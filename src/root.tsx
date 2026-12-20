@@ -54,7 +54,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   const frontendOutdated = useFrontendOutdated({
-    buildCommit: import.meta.env.VITE_COMMIT_SHA,
+    buildCommit: import.meta.env.VITE_APP_COMMIT,
     url: `${import.meta.env.BASE_URL}version.json`,
   });
 
@@ -88,7 +88,8 @@ function Frame({ children }: { children: React.ReactNode }) {
       account={<Account />}
       buildInfo={
         <BuildInfo
-          commit={import.meta.env.VITE_COMMIT_SHA}
+          version={import.meta.env.VITE_APP_VERSION}
+          commit={import.meta.env.VITE_APP_COMMIT}
           builtAt={import.meta.env.VITE_BUILD_DATE}
         />
       }

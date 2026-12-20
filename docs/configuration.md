@@ -32,8 +32,9 @@ The origins of every `apis.<name>.baseUrl` and of `oidc.authority` are added to 
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `VITE_COMMIT_SHA` | yes, for production builds | Git commit of the build. Written to `version.json`. |
+| `VITE_APP_COMMIT` | yes, for production builds | Git commit of the build. Written to `version.json`. |
 | `APP_CONFIG` | no | The whole `config.json` as JSON. When set, `npm run build:cloudflare` validates it and writes `build/client/config.json`. |
+| `VITE_APP_VERSION` | no | Release version without the leading `v` (e.g. `1.2.0`), shown in the footer instead of the commit. |
 | `VITE_BUILD_DATE` | no | ISO time the build ran, shown in the build details. |
 | `WORKER_NAME` | no | Name of the Cloudflare Worker in the generated `wrangler.jsonc`. Default: the package name. |
 | `VITE_BASE_PATH` | no | Base path, only when the app is served under a sub-path. Default `/`. |
