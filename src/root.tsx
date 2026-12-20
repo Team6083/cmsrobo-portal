@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "react-oidc-context";
 import {
@@ -14,6 +15,7 @@ import {
 import { Box, Button, Center, Code, Menu, Spinner, Text } from "@chakra-ui/react";
 import {
   AccountMenu,
+  ApiError,
   AppCommitProvider,
   AppShell,
   BuildInfo,
@@ -86,17 +88,30 @@ export default function App() {
     url: `${import.meta.env.BASE_URL}version.json`,
   });
 
+  const [queryClient] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: retryQuery } } }),
+  );
+
   // Rendered only once clientLoader has loaded config.json.
   return (
     <AuthProvider>
-      <AppCommitProvider buildCommit={null} frontendOutdated={frontendOutdated}>
-        <Frame>
-          <Outlet />
-        </Frame>
-        <Toaster />
-      </AppCommitProvider>
+      <QueryClientProvider client={queryClient}>
+        <AppCommitProvider buildCommit={null} frontendOutdated={frontendOutdated}>
+          <Frame>
+            <Outlet />
+          </Frame>
+          <Toaster />
+        </AppCommitProvider>
+      </QueryClientProvider>
     </AuthProvider>
   );
+}
+
+/** Retries network and server errors twice; a 4xx or an unexpected shape won't change on retry. */
+export function retryQuery(failureCount: number, error: unknown): boolean {
+  if (failureCount >= 2) return false;
+  if (error instanceof ApiError) return error.status === 0 || error.status >= 500;
+  return false;
 }
 
 function Frame({ children }: { children: React.ReactNode }) {

@@ -1,5 +1,7 @@
 {
-  "apis": {},
+  "apis": {
+    "procurement": { "baseUrl": "https://procure-api.example.test" }
+  },
   "oidc": {
     "authority": "https://auth.example.test/realms/test",
     "clientId": "portal-web",
@@ -18,5 +20,8 @@
       "name": { "en": "Archive", "zh-TW": "網頁封存" },
       "beta": true
     }
+  ],
+  "widgets": [
+    { "type": "procurement-hub", "api": "procurement", "url": "https://procure.example.test/" }
   ]
 }

@@ -50,6 +50,19 @@ export type NewsConfig = {
   url?: string;
 };
 
+/** The kinds of home-page widget, each showing one team system's data. */
+export const WIDGET_TYPES = ["procurement-hub"] as const;
+export type WidgetType = (typeof WIDGET_TYPES)[number];
+
+/** A home-page widget that reads one of `apis` and links into that system. */
+export type WidgetConfig = {
+  type: WidgetType;
+  /** The key in `apis` the widget calls. */
+  api: string;
+  /** The system's web app, which the widget links to. */
+  url: string;
+};
+
 export type AppConfig = {
   /** Every API the app calls, keyed by service name. */
   apis: Record<string, { baseUrl: string }>;
@@ -62,6 +75,8 @@ export type AppConfig = {
   categories: CategoryConfig[];
   /** Notices; the home page shows the newest. */
   news: NewsConfig[];
+  /** Widgets above the services, in order. */
+  widgets: WidgetConfig[];
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -163,6 +178,19 @@ function newsIssues(item: unknown, path: string): string[] {
   return issues;
 }
 
+function widgetIssues(widget: unknown, path: string, apiNames: Set<string>): string[] {
+  if (!isRecord(widget)) return [`${path} is not an object`];
+  const issues: string[] = [];
+  if (!WIDGET_TYPES.includes(widget.type as WidgetType)) {
+    issues.push(`${path}.type must be one of ${WIDGET_TYPES.join(", ")}`);
+  }
+  if (typeof widget.api !== "string" || !apiNames.has(widget.api)) {
+    issues.push(`${path}.api must be the name of one of the apis`);
+  }
+  if (!isWebUrl(widget.url)) issues.push(`${path}.url must be an http or https URL`);
+  return issues;
+}
+
 /** Every problem in config.json, so they can be fixed in one pass; empty when valid. */
 export function configIssues(raw: unknown): string[] {
   if (!isRecord(raw)) return ["config.json is not a JSON object"];
@@ -212,17 +240,29 @@ export function configIssues(raw: unknown): string[] {
     }
   }
 
+  if (raw.widgets !== undefined) {
+    if (!Array.isArray(raw.widgets)) {
+      issues.push("widgets must be an array");
+    } else {
+      const apiNames = new Set(isRecord(raw.apis) ? Object.keys(raw.apis) : []);
+      raw.widgets.forEach((widget, i) =>
+        issues.push(...widgetIssues(widget, `widgets[${i}]`, apiNames)),
+      );
+    }
+  }
+
   return issues;
 }
 
 /** The config with defaults filled in; call only when configIssues found nothing. */
 export function normalizeConfig(raw: unknown): AppConfig {
-  const config = raw as Omit<AppConfig, "services" | "categories" | "news"> &
-    Partial<Pick<AppConfig, "services" | "categories" | "news">>;
+  const config = raw as Omit<AppConfig, "services" | "categories" | "news" | "widgets"> &
+    Partial<Pick<AppConfig, "services" | "categories" | "news" | "widgets">>;
   return {
     ...config,
     services: config.services ?? [],
     categories: config.categories ?? [],
     news: config.news ?? [],
+    widgets: config.widgets ?? [],
   };
 }

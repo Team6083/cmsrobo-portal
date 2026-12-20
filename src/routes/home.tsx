@@ -24,6 +24,7 @@ import {
   type ServiceConfig,
 } from "../config";
 import { localize, SERVICE_ICON } from "../services";
+import { Widgets } from "../widgets/Widgets";
 
 /** The newest notice by date; ties go to the one listed first. */
 export function latestNews(news: NewsConfig[]): NewsConfig | undefined {
@@ -120,6 +121,7 @@ export default function Home() {
     <Separator my="4" />
 
     <Stack gap="6">
+      <Widgets />
       <TitleBar level={2} title={t("home.title")} description={t("home.description")} />
       {services.length === 0 ? (
         <EmptyState

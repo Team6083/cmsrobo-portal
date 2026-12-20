@@ -32,6 +32,7 @@ beforeEach(async () => {
     oidc: { authority: "https://auth.example.org/realms/x", clientId: "app-web", scope: "openid" },
     orgName: "Example Robotics",
     categories: [],
+    widgets: [],
     news: [
       { text: "Old news", date: "2026-11-02" },
       {

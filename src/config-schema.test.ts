@@ -112,6 +112,33 @@ describe("configIssues", () => {
       "news[0].url must be an http or https URL",
     ]);
   });
+
+  it("accepts a widget that names one of the apis", () => {
+    expect(
+      configIssues({
+        ...valid,
+        widgets: [{ type: "procurement-hub", api: "orders", url: "https://orders.example.org/" }],
+      }),
+    ).toEqual([]);
+  });
+
+  it("names each problem in a widget", () => {
+    expect(
+      configIssues({
+        ...valid,
+        widgets: [{ type: "weather", api: "parts", url: "javascript:alert(1)" }, "x"],
+      }),
+    ).toEqual([
+      expect.stringMatching(/^widgets\[0\]\.type must be one of /),
+      "widgets[0].api must be the name of one of the apis",
+      "widgets[0].url must be an http or https URL",
+      "widgets[1] is not an object",
+    ]);
+  });
+
+  it("rejects widgets that aren't a list", () => {
+    expect(configIssues({ ...valid, widgets: {} })).toEqual(["widgets must be an array"]);
+  });
 });
 
 describe("normalizeConfig", () => {
@@ -125,5 +152,9 @@ describe("normalizeConfig", () => {
 
   it("defaults news to none", () => {
     expect(normalizeConfig(valid).news).toEqual([]);
+  });
+
+  it("defaults widgets to none", () => {
+    expect(normalizeConfig(valid).widgets).toEqual([]);
   });
 });

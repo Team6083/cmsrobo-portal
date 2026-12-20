@@ -21,11 +21,21 @@ Add the `/auth/callback` URL of every other place the portal is deployed (previe
 
 ## Mappers
 
-None yet. When the portal calls an API, add an Audience mapper on this client for that API's audience (`<app>-api`), one per API, so a single access token carries all of them.
+One Audience mapper per API the portal calls, on this client's dedicated scope (*Client scopes → cmsrobo-portal-web-dedicated → Mappers*), with *Add to access token* on, so a single access token carries all of them:
+
+| API | Included Client Audience |
+| --- | --- |
+| procurement-hub (widget `procurement-hub`) | `procurement-hub-api` |
 
 ## Roles
 
-None yet. Assign roles to the client's dedicated scope only when an API the portal calls needs them.
+Assign to the dedicated scope (*Scope → Assign role*) the roles an API the portal calls reads from the token. With Full scope allowed off, a role not assigned there never reaches the token.
+
+| API | Roles |
+| --- | --- |
+| procurement-hub | The client roles of `procurement-hub-api` named in its `ALLOWED_ROLES`, `PURCHASER_ROLES` and `RECEIVER_ROLES`. Without them the widget says the user has no access, or leaves out purchasing and receiving work. |
+
+procurement-hub syncs team memberships from every token it receives ([Team6083/procurement-hub#149](https://github.com/Team6083/procurement-hub/issues/149)). Until it syncs only from its own client, don't add its widget in a deployment whose procurement-hub uses role-mapping rules: the portal's token lacks the claims those rules match, and the sync would drop the user's team memberships and batch assignments.
 
 ## Token lifetimes
 

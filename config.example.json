@@ -1,6 +1,7 @@
 {
   "apis": {
-    "example": { "baseUrl": "http://localhost:8080" }
+    "example": { "baseUrl": "http://localhost:8080" },
+    "procurementHub": { "baseUrl": "http://localhost:8081" }
   },
   "oidc": {
     "authority": "https://keycloak.example.org/realms/example",
@@ -35,5 +36,8 @@
       "beta": true,
       "category": "tools"
     }
+  ],
+  "widgets": [
+    { "type": "procurement-hub", "api": "procurementHub", "url": "http://localhost:5174/" }
   ]
 }

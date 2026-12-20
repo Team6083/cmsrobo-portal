@@ -27,8 +27,20 @@ The build contains no environment-specific values. At start-up the app fetches `
 | `news[].text` | yes | The notice, one short line. |
 | `news[].date` | yes | When it was posted, as `YYYY-MM-DD`. |
 | `news[].url` | no | Where the notice links to; `http` or `https` only. |
+| `widgets` | no | Boxes above the services, for signed-in users, each showing what waits for the user in one team system. Default: none. |
+| `widgets[].type` | yes | Which system: `procurement-hub`. |
+| `widgets[].api` | yes | The name in `apis` of that system's API. |
+| `widgets[].url` | yes | The system's web app, which the widget links into; `http` or `https` only. |
 
 Text fields (`name`, `description`, `note`, `text`, and `categories[].name`) take a string, or an object keyed by locale (`{"en": "...", "zh-TW": "..."}`); English is the fallback.
+
+### Widgets
+
+A widget calls its API from the browser with the signed-in user's access token, so the API must accept that token (an Audience mapper on the portal's client, see [keycloak.md](keycloak.md)) and allow the portal's origin in CORS. A widget whose API refuses the token, or can't be reached, shows an error in its own box; the rest of the page works.
+
+| `type` | Calls | Shows |
+| --- | --- | --- |
+| `procurement-hub` | `GET /api/v1/me/tasks` | Drafts, proposals, reviews and returned items; for purchasers and receivers also items to purchase, draft orders, delivery problems, lines to close and deliveries to match. procurement-hub's `CORS_ALLOWED_ORIGINS` must include the portal's origin. |
 
 Nothing about the organization is in the repository: its name, its services and its Keycloak address all come from `config.json`.
 

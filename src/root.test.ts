@@ -9,6 +9,7 @@ const config: AppConfig = {
   services: [],
   categories: [],
   news: [],
+  widgets: [],
 };
 
 type MetaArgs = Parameters<typeof meta>[0];

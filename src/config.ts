@@ -10,6 +10,8 @@ export type {
   NewsConfig,
   ServiceConfig,
   ServiceIcon,
+  WidgetConfig,
+  WidgetType,
 } from "./config-schema";
 
 // The app checks config.json itself because @team6083/ui doesn't accept `apis`
