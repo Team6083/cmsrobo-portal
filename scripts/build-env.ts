@@ -11,7 +11,11 @@ const STRICT_RELEASE_TAG = /^v((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)
 
 function git(args: string[]): string {
   try {
-    return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    return execFileSync("git", args, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 15_000,
+    });
   } catch {
     return "";
   }
@@ -28,18 +32,36 @@ export function resolveCommit(env: Env, run: Git = git): string | undefined {
   );
 }
 
+/** The version of the one strict vX.Y.Z tag among these names, if exactly one. */
+function releaseVersion(tags: string[]): string | undefined {
+  const versions = new Set(
+    tags.map((tag) => STRICT_RELEASE_TAG.exec(tag.trim())?.[1]).filter((v) => v !== undefined),
+  );
+  return versions.size === 1 ? [...versions][0] : undefined;
+}
+
+/** The tags on origin that point at commit, from `git ls-remote --tags origin`. */
+function remoteTagsAt(commit: string, run: Git): string[] {
+  return run(["ls-remote", "--tags", "origin"])
+    .split("\n")
+    .map((line) => line.trim().split(/\s+/))
+    .filter(([sha, ref]) => sha === commit && ref?.startsWith("refs/tags/"))
+    // An annotated tag is listed twice: as the tag object and, peeled, as `<tag>^{}`.
+    .map(([, ref]) => ref.slice("refs/tags/".length).replace(/\^\{\}$/, ""));
+}
+
 /**
  * VITE_APP_VERSION, else the version of the one strict vX.Y.Z tag on HEAD.
- * A clone without tags gives no version, and the footer shows the commit.
+ * Workers Builds clones without tags, so there it asks origin for the tags
+ * on the built commit. With no version, the footer shows the commit.
  */
 export function resolveVersion(env: Env, run: Git = git): string | undefined {
   const given = nonEmpty(env.VITE_APP_VERSION);
   if (given) return given;
-  const versions = run(["tag", "--points-at", "HEAD"])
-    .split("\n")
-    .map((tag) => STRICT_RELEASE_TAG.exec(tag.trim())?.[1])
-    .filter((version) => version !== undefined);
-  return versions.length === 1 ? versions[0] : undefined;
+  const local = releaseVersion(run(["tag", "--points-at", "HEAD"]).split("\n"));
+  if (local || !env.WORKERS_CI) return local;
+  const commit = resolveCommit(env, run);
+  return commit ? releaseVersion(remoteTagsAt(commit, run)) : undefined;
 }
 
 /** Sets the missing build variables on env (process.env in vite.config.ts). */

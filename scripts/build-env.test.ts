@@ -3,9 +3,10 @@ import { fillBuildEnv, resolveCommit, resolveVersion } from "./build-env.ts";
 
 const SHA = "1111111111111111111111111111111111111111";
 
-/** A fake git that answers rev-parse HEAD and tag --points-at HEAD. */
-function fakeGit({ head = "", tags = "" }: { head?: string; tags?: string }) {
-  return (args: string[]) => (args[0] === "rev-parse" ? head : args[0] === "tag" ? tags : "");
+/** A fake git that answers rev-parse HEAD, tag --points-at HEAD and ls-remote --tags. */
+function fakeGit({ head = "", tags = "", remote = "" }: { head?: string; tags?: string; remote?: string }) {
+  return (args: string[]) =>
+    ({ "rev-parse": head, tag: tags, "ls-remote": remote })[args[0]] ?? "";
 }
 
 describe("resolveCommit", () => {
@@ -37,6 +38,31 @@ describe("resolveVersion", () => {
   it("ignores pre-release, malformed and other tags", () => {
     expect(resolveVersion({}, fakeGit({ tags: "v1.2.3-rc.1\nv01.2.3\nlatest\n" }))).toBeUndefined();
     expect(resolveVersion({}, fakeGit({ tags: "v1.2.3-rc.1\nv1.2.3\n" }))).toBe("1.2.3");
+  });
+
+  it("on Workers Builds, which clones without tags, reads the tags on origin", () => {
+    const OTHER = "2222222222222222222222222222222222222222";
+    const remote = [
+      `${OTHER}\trefs/tags/v1.0.0`,
+      `${SHA}\trefs/tags/v1.2.3`,
+      `${OTHER}\trefs/tags/v1.3.0`,
+      `${SHA}\trefs/tags/v1.3.0^{}`,
+    ].join("\n");
+    const ci = { WORKERS_CI: "1", WORKERS_CI_COMMIT_SHA: SHA };
+    // v1.2.3 (lightweight) and v1.3.0 (annotated, peeled to SHA) both point at the commit.
+    expect(resolveVersion(ci, fakeGit({ remote }))).toBeUndefined();
+    expect(resolveVersion(ci, fakeGit({ remote: remote.split("\n").slice(0, 2).join("\n") }))).toBe(
+      "1.2.3",
+    );
+    expect(resolveVersion(ci, fakeGit({ remote: remote.split("\n").slice(2).join("\n") }))).toBe(
+      "1.3.0",
+    );
+  });
+
+  it("asks origin only on Workers Builds, and gives nothing when it can't", () => {
+    const remote = `${SHA}\trefs/tags/v1.2.3`;
+    expect(resolveVersion({ WORKERS_CI_COMMIT_SHA: SHA }, fakeGit({ remote }))).toBeUndefined();
+    expect(resolveVersion({ WORKERS_CI: "1", WORKERS_CI_COMMIT_SHA: SHA }, fakeGit({}))).toBeUndefined();
   });
 
   it("gives nothing when HEAD has no tag or two release tags", () => {

@@ -20,7 +20,7 @@ The app reads its settings from `/config.json` at start-up. In development, `npm
 APP_CONFIG="$(cat config.local.json)" npm run build:cloudflare
 ```
 
-- The build embeds its commit and writes it to `version.json`, so open pages can tell when a newer version is deployed. The commit is `VITE_APP_COMMIT`, else `WORKERS_CI_COMMIT_SHA` (set by Cloudflare Workers Builds), else `git rev-parse HEAD`; a production build without one fails. The footer shows the version from `VITE_APP_VERSION`, else from a `vX.Y.Z` tag on the built commit, else the commit. See `scripts/build-env.ts`.
+- The build embeds its commit and writes it to `version.json`, so open pages can tell when a newer version is deployed. The commit is `VITE_APP_COMMIT`, else `WORKERS_CI_COMMIT_SHA` (set by Cloudflare Workers Builds), else `git rev-parse HEAD`; a production build without one fails. The footer shows the version from `VITE_APP_VERSION`, else from a `vX.Y.Z` tag on the built commit (Workers Builds clones without tags, so there it asks `origin` with `git ls-remote`), else the commit. See `scripts/build-env.ts`.
 - `scripts/write-config.mjs` runs after the build. It validates `APP_CONFIG` and writes `build/client/config.json`, `build/client/_headers` (CSP, security headers, caching) and `wrangler.jsonc`. An invalid `APP_CONFIG` fails the build. Without `APP_CONFIG`, no `config.json` is written and the deployer provides one, except on Workers Builds, where a missing `APP_CONFIG` fails the build.
 - `wrangler.jsonc` is generated and not committed. To change the Workers compatibility date, edit `COMPATIBILITY_DATE` in `scripts/write-config.mjs` and test.
 
