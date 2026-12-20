@@ -40,6 +40,7 @@ Set up the Worker once in Cloudflare (Workers & Pages → Create → Import a re
 | Root directory | `/` |
 | Build variable `APP_CONFIG` (secret) | The whole `config.json` ([docs/configuration.md](docs/configuration.md)) |
 | Build variable `NODE_VERSION` | The major version in `package.json` `engines` |
+| Build variable `WORKERS_DEV` | `false` to turn off the `*.workers.dev` URL once the portal's domain is attached; on when unset |
 | Build variable `WORKER_NAME` | Only when the Worker is not named `cmsrobo-portal`; it must match the Worker's name |
 
 Attach the portal's domain to the Worker in Cloudflare (Workers → the Worker → Domains & Routes). After a deploy, check the headers with `curl -I` on `/`, a client-side route, `/config.json` and a file under `/assets/`.

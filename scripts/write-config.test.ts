@@ -32,7 +32,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 function run(env: Record<string, string>) {
   return spawnSync(process.execPath, [SCRIPT], {
     cwd: dir,
-    env: { ...process.env, APP_CONFIG: "", WORKER_NAME: "", WORKERS_CI: "", ...env },
+    env: { ...process.env, APP_CONFIG: "", WORKER_NAME: "", WORKERS_CI: "", WORKERS_DEV: "", ...env },
     encoding: "utf8",
   });
 }
@@ -62,6 +62,16 @@ describe("write-config", () => {
     const wrangler = JSON.parse(read("wrangler.jsonc").replace(/^\/\/.*\n/, ""));
     expect(wrangler.name).toBe("example-app");
     expect(wrangler.assets.not_found_handling).toBe("single-page-application");
+    expect(wrangler.workers_dev).toBe(true);
+  });
+
+  it("turns the workers.dev URL off with WORKERS_DEV", () => {
+    for (const value of ["false", "0", "OFF"]) {
+      run({ APP_CONFIG: JSON.stringify(config), WORKERS_DEV: value });
+      expect(read("wrangler.jsonc")).toContain('"workers_dev": false');
+    }
+    run({ APP_CONFIG: JSON.stringify(config), WORKERS_DEV: "true" });
+    expect(read("wrangler.jsonc")).toContain('"workers_dev": true');
   });
 
   it("allows index.html's inline scripts by hash", async () => {

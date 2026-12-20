@@ -3,7 +3,8 @@
 // Reads APP_CONFIG (the whole config.json as JSON), validates it and writes:
 //   build/client/config.json  only when APP_CONFIG is set
 //   build/client/_headers     security headers, CSP and caching
-//   wrangler.jsonc            Workers static assets settings (not committed)
+//   wrangler.jsonc            Workers static assets settings (not committed;
+//                             WORKER_NAME, WORKERS_DEV)
 //
 // Any invalid value fails the build, and so does a missing APP_CONFIG on
 // Cloudflare Workers Builds (WORKERS_CI is set).
@@ -18,6 +19,10 @@ const CLIENT_DIR = "build/client";
 // The Worker's name: WORKER_NAME, else the package name.
 const WORKER_NAME =
   process.env.WORKER_NAME || JSON.parse(readFileSync("package.json", "utf8")).name;
+// The *.workers.dev URL stays on unless WORKERS_DEV is false, 0 or off.
+const WORKERS_DEV = !["false", "0", "off"].includes(
+  String(process.env.WORKERS_DEV ?? "").trim().toLowerCase(),
+);
 // Raise deliberately, and test, when a newer Workers runtime is needed.
 const COMPATIBILITY_DATE = "2026-12-01";
 
@@ -138,6 +143,7 @@ const wrangler = {
   $schema: "node_modules/wrangler/config-schema.json",
   name: WORKER_NAME,
   compatibility_date: COMPATIBILITY_DATE,
+  workers_dev: WORKERS_DEV,
   assets: {
     directory: `./${CLIENT_DIR}`,
     not_found_handling: "single-page-application",

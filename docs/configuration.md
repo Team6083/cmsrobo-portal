@@ -45,6 +45,7 @@ The origins of every `apis.<name>.baseUrl` and of `oidc.authority` are added to 
 | `VITE_APP_VERSION` | no | Release version without the leading `v` (e.g. `1.2.0`), shown in the footer instead of the commit. Default: from the one `vX.Y.Z` tag on the built commit, if the checkout has tags. |
 | `VITE_BUILD_DATE` | no | ISO time the build ran, shown in the build details. Default: now. |
 | `WORKER_NAME` | no | Name of the Cloudflare Worker in the generated `wrangler.jsonc`. Default: the package name. |
+| `WORKERS_DEV` | no | `false`, `0` or `off` sets `workers_dev: false` in the generated `wrangler.jsonc`, turning off the `*.workers.dev` URL. Default: on. |
 | `VITE_BASE_PATH` | no | Base path, only when the app is served under a sub-path. Default `/`. |
 
 ## Development
