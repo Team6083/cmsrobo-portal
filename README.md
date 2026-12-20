@@ -28,11 +28,18 @@ npm run build:cloudflare
 
 ## Deployment
 
-```bash
-npx wrangler deploy
-```
+Publishing a GitHub Release deploys it: create the release with a new tag `vX.Y.Z` (strict semver) and generate the release notes. `.github/workflows/deploy.yml` checks the tag, builds with `npm run build:cloudflare` and runs `wrangler deploy`, which serves `build/client` with SPA fallback (`not_found_handling = "single-page-application"`). Pre-releases are not deployed; run the workflow by hand to redeploy `main`.
 
-This deploys `build/client` with SPA fallback (`not_found_handling = "single-page-application"`). After a deploy, check the headers with `curl -I` on `/`, a client-side route, `/config.json` and a file under `/assets/`.
+The workflow uses the GitHub environment `production`:
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `APP_CONFIG` | secret | The whole `config.json` ([docs/configuration.md](docs/configuration.md)) |
+| `CLOUDFLARE_API_TOKEN` | secret | An API token that may edit Workers scripts |
+| `CLOUDFLARE_ACCOUNT_ID` | secret | The Cloudflare account ID |
+| `WORKER_NAME` | variable | Optional; the Worker's name. Default: the package name |
+
+Attach the portal's domain to the Worker in Cloudflare (Workers → the Worker → Domains & Routes). After a deploy, check the headers with `curl -I` on `/`, a client-side route, `/config.json` and a file under `/assets/`.
 
 ## Styling
 
