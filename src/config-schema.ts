@@ -34,6 +34,14 @@ export type ServiceConfig = {
   beta?: boolean;
 };
 
+/** A short notice for the top of the home page. */
+export type NewsConfig = {
+  text: LocalizedText;
+  /** When it was posted, as YYYY-MM-DD; the newest one is shown. */
+  date: string;
+  url?: string;
+};
+
 export type AppConfig = {
   /** Every API the app calls, keyed by service name. */
   apis: Record<string, { baseUrl: string }>;
@@ -42,6 +50,8 @@ export type AppConfig = {
   orgName?: string;
   /** The home page's links, in order. */
   services: ServiceConfig[];
+  /** Notices; the home page shows the newest. */
+  news: NewsConfig[];
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -94,6 +104,24 @@ function serviceIssues(service: unknown, path: string): string[] {
   return issues;
 }
 
+function newsIssues(item: unknown, path: string): string[] {
+  if (!isRecord(item)) return [`${path} is not an object`];
+  const issues: string[] = [];
+  const textIssue = localizedTextIssue(item.text, `${path}.text`);
+  if (textIssue) issues.push(textIssue);
+  if (
+    typeof item.date !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(item.date) ||
+    Number.isNaN(Date.parse(item.date))
+  ) {
+    issues.push(`${path}.date must be a date written YYYY-MM-DD`);
+  }
+  if (item.url !== undefined && !isWebUrl(item.url)) {
+    issues.push(`${path}.url must be an http or https URL`);
+  }
+  return issues;
+}
+
 /** Every problem in config.json, so they can be fixed in one pass; empty when valid. */
 export function configIssues(raw: unknown): string[] {
   if (!isRecord(raw)) return ["config.json is not a JSON object"];
@@ -130,11 +158,20 @@ export function configIssues(raw: unknown): string[] {
     }
   }
 
+  if (raw.news !== undefined) {
+    if (!Array.isArray(raw.news)) {
+      issues.push("news must be an array");
+    } else {
+      raw.news.forEach((item, i) => issues.push(...newsIssues(item, `news[${i}]`)));
+    }
+  }
+
   return issues;
 }
 
 /** The config with defaults filled in; call only when configIssues found nothing. */
 export function normalizeConfig(raw: unknown): AppConfig {
-  const config = raw as Omit<AppConfig, "services"> & { services?: ServiceConfig[] };
-  return { ...config, services: config.services ?? [] };
+  const config = raw as Omit<AppConfig, "services" | "news"> &
+    Partial<Pick<AppConfig, "services" | "news">>;
+  return { ...config, services: config.services ?? [], news: config.news ?? [] };
 }

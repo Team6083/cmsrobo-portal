@@ -4,6 +4,10 @@
     "home": "服務"
   },
   "home": {
+    "atAGlance": "今日一覽",
+    "greeting": "嗨，{{name}}",
+    "welcome": "歡迎來到 {{orgName}}",
+    "welcomeNoOrg": "歡迎",
     "title": "團隊服務",
     "description": "各項服務都用團隊的單一登入帳號登入。",
     "beta": "測試中",

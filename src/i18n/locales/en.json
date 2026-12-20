@@ -4,6 +4,10 @@
     "home": "Services"
   },
   "home": {
+    "atAGlance": "At a glance",
+    "greeting": "Hi, {{name}}",
+    "welcome": "Welcome to {{orgName}}",
+    "welcomeNoOrg": "Welcome",
     "title": "Team services",
     "description": "Sign in to each service with your team (single sign-on) account.",
     "beta": "Beta",

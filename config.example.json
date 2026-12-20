@@ -8,6 +8,12 @@
     "scope": "openid profile email"
   },
   "orgName": "Example Robotics",
+  "news": [
+    {
+      "text": { "en": "Welcome to the new portal", "zh-TW": "新的入口網站上線了" },
+      "date": "2026-12-20"
+    }
+  ],
   "services": [
     {
       "url": "https://wiki.example.org/",

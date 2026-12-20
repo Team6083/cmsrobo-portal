@@ -4,10 +4,15 @@ import { I18nextProvider } from "react-i18next";
 
 import type { AppConfig } from "../config";
 import i18n from "../i18n";
-import Home from "./home";
+import Home, { latestNews } from "./home";
 
 let config: AppConfig;
 vi.mock("../config", () => ({ useRuntimeConfig: () => config }));
+
+let profile: Record<string, string> | undefined;
+vi.mock("react-oidc-context", () => ({
+  useAuth: () => ({ user: profile ? { profile } : null }),
+}));
 
 function renderHome() {
   return render(
@@ -21,10 +26,19 @@ function renderHome() {
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
+  profile = { sub: "1", given_name: "Ada", family_name: "Lovelace", preferred_username: "ada" };
   config = {
     apis: {},
     oidc: { authority: "https://auth.example.org/realms/x", clientId: "app-web", scope: "openid" },
     orgName: "Example Robotics",
+    news: [
+      { text: "Old news", date: "2026-11-02" },
+      {
+        text: { en: "Lab cleanup on Friday", "zh-TW": "週五大掃除" },
+        date: "2026-12-18",
+        url: "https://wiki.example.org/cleanup",
+      },
+    ],
     services: [
       {
         url: "https://wiki.example.org/",
@@ -65,9 +79,61 @@ describe("Home", () => {
     expect(screen.getByText("教學與規範。")).toBeInTheDocument();
   });
 
+  it("greets the signed-in user by name", async () => {
+    renderHome();
+    expect(screen.getByRole("heading", { level: 1, name: "Hi, Ada Lovelace" })).toBeInTheDocument();
+    await i18n.changeLanguage("zh-TW");
+    expect(await screen.findByRole("heading", { name: "嗨，Ada Lovelace" })).toBeInTheDocument();
+  });
+
+  it("falls back to the username when the profile has no name", () => {
+    profile = { sub: "1", preferred_username: "ada" };
+    renderHome();
+    expect(screen.getByRole("heading", { level: 1, name: "Hi, ada" })).toBeInTheDocument();
+  });
+
+  it("welcomes to the organization when nobody is signed in", () => {
+    profile = undefined;
+    renderHome();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Welcome to Example Robotics" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the newest notice, linked, in the current language", async () => {
+    renderHome();
+    expect(screen.getByRole("link", { name: "Lab cleanup on Friday" })).toHaveAttribute(
+      "href",
+      "https://wiki.example.org/cleanup",
+    );
+    expect(screen.queryByText("Old news")).not.toBeInTheDocument();
+    await i18n.changeLanguage("zh-TW");
+    expect(await screen.findByRole("link", { name: "週五大掃除" })).toBeInTheDocument();
+  });
+
+  it("shows today's date", () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 20, 9), toFake: ["Date"] });
+    try {
+      renderHome();
+      expect(screen.getByText("Sunday, December 20")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("says so when no service is configured", () => {
     config = { ...config, services: [] };
     renderHome();
     expect(screen.getByText("No services yet")).toBeInTheDocument();
+  });
+});
+
+describe("latestNews", () => {
+  it("picks the newest by date, the first listed on a tie", () => {
+    const a = { text: "a", date: "2026-12-01" };
+    const b = { text: "b", date: "2026-12-05" };
+    const c = { text: "c", date: "2026-12-05" };
+    expect(latestNews([a, b, c])).toBe(b);
+    expect(latestNews([])).toBeUndefined();
   });
 });

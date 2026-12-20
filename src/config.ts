@@ -3,7 +3,7 @@ import { useRouteLoaderData } from "react-router";
 
 import { configIssues, normalizeConfig, type AppConfig } from "./config-schema";
 
-export type { AppConfig, LocalizedText, ServiceConfig, ServiceIcon } from "./config-schema";
+export type { AppConfig, LocalizedText, NewsConfig, ServiceConfig, ServiceIcon } from "./config-schema";
 
 // The app checks config.json itself because @team6083/ui doesn't accept `apis`
 // yet (https://github.com/Team6083/ui/issues/71).

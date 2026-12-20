@@ -19,8 +19,12 @@ The build contains no environment-specific values. At start-up the app fetches `
 | `services[].note` | no | Who may use it or how to get access, in small print. |
 | `services[].icon` | no | One of `archive`, `book`, `chart`, `clock`, `folder`, `key`, `link`, `mail`, `message`, `printer`, `scan`, `tag`. Default `link`. |
 | `services[].beta` | no | `true` shows a beta badge. |
+| `news` | no | Notices for the top of the home page; only the one with the newest `date` is shown. Default: none. |
+| `news[].text` | yes | The notice, one short line. |
+| `news[].date` | yes | When it was posted, as `YYYY-MM-DD`. |
+| `news[].url` | no | Where the notice links to; `http` or `https` only. |
 
-Text fields (`name`, `description`, `note`) take a string, or an object keyed by locale (`{"en": "...", "zh-TW": "..."}`); English is the fallback.
+Text fields (`name`, `description`, `note`, `text`) take a string, or an object keyed by locale (`{"en": "...", "zh-TW": "..."}`); English is the fallback.
 
 Nothing about the organization is in the repository: its name, its services and its Keycloak address all come from `config.json`.
 

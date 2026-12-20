@@ -7,6 +7,7 @@ const config: AppConfig = {
   oidc: { authority: "https://auth.example.org/realms/x", clientId: "app-web", scope: "openid" },
   orgName: "Example Robotics",
   services: [],
+  news: [],
 };
 
 type MetaArgs = Parameters<typeof meta>[0];

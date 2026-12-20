@@ -58,10 +58,43 @@ describe("configIssues", () => {
   it("rejects services that aren't a list", () => {
     expect(configIssues({ ...valid, services: {} })).toEqual(["services must be an array"]);
   });
+
+  it("accepts news with a date and an optional link", () => {
+    expect(
+      configIssues({
+        ...valid,
+        news: [
+          { text: "Meeting moved to Friday", date: "2026-12-18" },
+          {
+            text: { en: "New wiki", "zh-TW": "新 wiki" },
+            date: "2026-12-01",
+            url: "https://wiki.example.org",
+          },
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it("names each problem in a news item", () => {
+    expect(
+      configIssues({
+        ...valid,
+        news: [{ text: "", date: "18/12/2026", url: "javascript:alert(1)" }],
+      }),
+    ).toEqual([
+      "news[0].text must be a non-empty string or an object of non-empty strings keyed by locale",
+      "news[0].date must be a date written YYYY-MM-DD",
+      "news[0].url must be an http or https URL",
+    ]);
+  });
 });
 
 describe("normalizeConfig", () => {
   it("defaults services to none", () => {
     expect(normalizeConfig(valid).services).toEqual([]);
+  });
+
+  it("defaults news to none", () => {
+    expect(normalizeConfig(valid).news).toEqual([]);
   });
 });
