@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { UiProvider } from "@team6083/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -10,10 +10,7 @@ import i18n from "../i18n";
 import { Widgets } from "./Widgets";
 
 let config: AppConfig;
-vi.mock("../config", () => ({
-  useRuntimeConfig: () => config,
-  useApiBaseUrl: (name: string) => config.apis[name].baseUrl,
-}));
+vi.mock("../config", () => ({ useRuntimeConfig: () => config }));
 
 let signedIn: boolean;
 vi.mock("react-oidc-context", () => ({
@@ -37,6 +34,8 @@ function renderWidgets() {
     </I18nextProvider>,
   );
 }
+
+const EMPTY = { proposalDrafts: [], proposalsToHandle: [], itemsToReview: [], returnedItems: [], reviewsToConfirm: [] };
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -84,30 +83,34 @@ describe("Widgets", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("https://api.procure.example.org/api/v1/me/tasks");
   });
 
-  it("says when nothing waits", async () => {
-    fetchMock.mockResolvedValue(
-      json(200, { proposalDrafts: [], proposalsToHandle: [], itemsToReview: [], returnedItems: [], reviewsToConfirm: [] }),
-    );
+  it("shows nothing, not even the heading, while loading or when nothing waits", async () => {
+    let answer!: (response: Response) => void;
+    fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     renderWidgets();
-    expect(await screen.findByText("Nothing waits for you.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Waiting for you" })).not.toBeInTheDocument();
+
+    answer(json(200, EMPTY));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole("heading", { name: "Waiting for you" })).not.toBeInTheDocument();
   });
 
-  it("tells a user without the role to ask an admin, with no retry", async () => {
+  it("shows nothing to a user without access to procurement-hub", async () => {
     fetchMock.mockResolvedValue(json(403, { error: { code: "missing_role", message: "" } }));
     renderWidgets();
-    expect(await screen.findByText(/don't have access/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole("heading", { name: "Waiting for you" })).not.toBeInTheDocument();
   });
 
-  it("offers a retry when the API fails", async () => {
+  it("shows an error with a retry when the API fails", async () => {
     fetchMock
       .mockResolvedValueOnce(json(503, { error: { code: "upstream_unavailable", message: "" } }))
-      .mockResolvedValueOnce(
-        json(200, { proposalDrafts: [], proposalsToHandle: [], itemsToReview: [], returnedItems: [], reviewsToConfirm: [] }),
-      );
+      .mockResolvedValueOnce(json(200, { ...EMPTY, returnedItems: [{}] }));
     renderWidgets();
-    await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Nothing waits for you.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load this right now.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("link", { name: "Returned items" })).toBeInTheDocument();
   });
 
   it("shows nothing to a visitor who isn't signed in", () => {

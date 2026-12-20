@@ -36,7 +36,7 @@ Text fields (`name`, `description`, `note`, `text`, and `categories[].name`) tak
 
 ### Widgets
 
-A widget calls its API from the browser with the signed-in user's access token, so the API must accept that token (an Audience mapper on the portal's client, see [keycloak.md](keycloak.md)) and allow the portal's origin in CORS. A widget whose API refuses the token, or can't be reached, shows an error in its own box; the rest of the page works.
+A widget calls its API from the browser with the signed-in user's access token, so the API must accept that token (an Audience mapper on the portal's client, see [keycloak.md](keycloak.md)) and allow the portal's origin in CORS. A widget shows only when it has something for the user: work waiting, or an error (its API refuses the token or can't be reached), shown in its own box while the rest of the page works. While it loads, when nothing waits, or when the user has no access to the system (`missing_role`), it shows nothing; with no widget showing, neither does the "Waiting for you" heading.
 
 | `type` | Calls | Shows |
 | --- | --- | --- |

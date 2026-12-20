@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { UiProvider } from "@team6083/ui";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
 
 import type { AppConfig } from "../config";
@@ -18,7 +19,9 @@ function renderHome() {
   return render(
     <I18nextProvider i18n={i18n}>
       <UiProvider locale={i18n.language}>
-        <Home />
+        <QueryClientProvider client={new QueryClient()}>
+          <Home />
+        </QueryClientProvider>
       </UiProvider>
     </I18nextProvider>,
   );

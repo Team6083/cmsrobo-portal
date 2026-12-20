@@ -38,11 +38,9 @@
     "title": "等你處理",
     "open": "開啟",
     "retry": "再試一次",
-    "noAccess": "你沒有這個服務的存取權，請聯絡 admin。",
     "unavailable": "目前無法讀取。",
     "procurementHub": {
       "title": "採購",
-      "empty": "目前沒有需要你處理的事項。",
       "drafts": "待送出的草稿",
       "proposals": "待處理的提案",
       "review": "有待審核品項的申請",

@@ -59,3 +59,22 @@ test("a widget whose API fails leaves the rest of the page working", async ({ pa
   await expect(widget.getByText("Couldn't load this right now.")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("link", { name: "Open Wiki" })).toBeVisible();
 });
+
+test("with nothing waiting, the widgets and their heading don't show", async ({ page }) => {
+  await fakeKeycloak(page);
+  let called = false;
+  await page.route(TASKS, (route) => {
+    called = true;
+    return route.fulfill({
+      headers: CORS,
+      json: { proposalDrafts: [], proposalsToHandle: [], itemsToReview: [], returnedItems: [], reviewsToConfirm: [] },
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("button", { name: /Ada Lovelace/ })).toBeVisible();
+  await expect.poll(() => called).toBe(true);
+  await expect(page.getByRole("heading", { name: "Waiting for you" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Procurement" })).toHaveCount(0);
+});
