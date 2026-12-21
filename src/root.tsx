@@ -33,7 +33,7 @@ import {
 import { LuFileQuestion, LuKeyRound, LuTriangleAlert } from "react-icons/lu";
 
 import type { Route } from "./+types/root";
-import { AuthProvider, useSignIn, useSignOut } from "./auth";
+import { AuthProvider, AutoSignIn, useSignIn, useSignOut } from "./auth";
 import { loadConfig, useRuntimeConfig } from "./config";
 import i18n, { detectLanguage, LANGUAGE_OPTIONS, setLanguage } from "./i18n";
 
@@ -110,7 +110,9 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <AppCommitProvider buildCommit={null} frontendOutdated={frontendOutdated}>
           <Frame>
-            <Outlet />
+            <AutoSignIn fallback={<HydrateFallback />}>
+              <Outlet />
+            </AutoSignIn>
           </Frame>
           <Toaster />
         </AppCommitProvider>

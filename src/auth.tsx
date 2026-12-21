@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { WebStorageStateStore, type User } from "oidc-client-ts";
-import { AuthProvider as OidcProvider, useAuth } from "react-oidc-context";
+import { AuthProvider as OidcProvider, hasAuthParams, useAuth } from "react-oidc-context";
 import { useLocation, useNavigate } from "react-router";
 
 import { useRuntimeConfig } from "./config";
@@ -20,6 +20,64 @@ export function safeReturnPath(state: unknown): string {
   if (typeof state !== "string" || !state.startsWith("/") || state.startsWith("//")) return "/";
   if (state.startsWith("/\\")) return "/";
   return state;
+}
+
+/** Set in sessionStorage once this tab has tried to sign in on its own. */
+export const AUTO_SIGN_IN_KEY = "portal.autoSignIn";
+
+/**
+ * Keycloak's answers to prompt=none when it would have to show a page: the
+ * user has no SSO session there, so stay signed out.
+ */
+const INTERACTION_ERRORS = new Set([
+  "login_required",
+  "interaction_required",
+  "consent_required",
+  "account_selection_required",
+]);
+
+/**
+ * The page to go back to when sign-in without a prompt found no SSO session,
+ * or undefined for any other error, which the callback page shows.
+ */
+export function silentSignInFallback(error: unknown): string | undefined {
+  const inner = (error as { innerError?: unknown } | undefined)?.innerError;
+  if (typeof inner !== "object" || inner === null) return undefined;
+  const { error: code, state } = inner as { error?: unknown; state?: unknown };
+  if (typeof code !== "string" || !INTERACTION_ERRORS.has(code)) return undefined;
+  return safeReturnPath(state);
+}
+
+/**
+ * Signs in without a click: once per tab, it sends the browser to Keycloak with
+ * prompt=none. With an SSO session there it comes straight back signed in;
+ * without one Keycloak answers login_required and the page stays signed out.
+ * A top-level redirect, not a check-sso iframe. Until it leaves, the children
+ * stay hidden so the signed-out page doesn't flash.
+ */
+export function AutoSignIn({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
+  const auth = useAuth();
+  const location = useLocation();
+  const shouldTry =
+    !auth.isLoading &&
+    !auth.isAuthenticated &&
+    !auth.activeNavigator &&
+    !auth.error &&
+    !hasAuthParams() &&
+    !window.location.pathname.endsWith(`/${CALLBACK_PATH}`) &&
+    window.sessionStorage.getItem(AUTO_SIGN_IN_KEY) === null;
+
+  useEffect(() => {
+    if (!shouldTry) return;
+    window.sessionStorage.setItem(AUTO_SIGN_IN_KEY, "1");
+    void auth.signinRedirect({
+      prompt: "none",
+      state: `${location.pathname}${location.search}${location.hash}`,
+    });
+  }, [shouldTry, auth, location]);
+
+  if (shouldTry || auth.activeNavigator === "signinRedirect") return fallback;
+  return children;
 }
 
 /** Keycloak sign-in for the whole app; needs the runtime config. */

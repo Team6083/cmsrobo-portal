@@ -8,8 +8,11 @@ function jwt(claims: Record<string, unknown>) {
   return `${part({ alg: "RS256", typ: "JWT" })}.${part(claims)}.signature`;
 }
 
-/** A stand-in for Keycloak: discovery, authorize, token and logout. */
-export async function fakeKeycloak(page: Page) {
+/**
+ * A stand-in for Keycloak: discovery, authorize, token and logout. With no SSO
+ * session (the default) it answers prompt=none with login_required.
+ */
+export async function fakeKeycloak(page: Page, { ssoSession = false } = {}) {
   const requests = { authorize: [] as URL[], logout: [] as URL[] };
 
   await page.route(`${AUTHORITY}/.well-known/openid-configuration`, (route) =>
@@ -30,7 +33,11 @@ export async function fakeKeycloak(page: Page) {
     const url = new URL(route.request().url());
     requests.authorize.push(url);
     const back = new URL(url.searchParams.get("redirect_uri")!);
-    back.searchParams.set("code", "test-code");
+    if (url.searchParams.get("prompt") === "none" && !ssoSession) {
+      back.searchParams.set("error", "login_required");
+    } else {
+      back.searchParams.set("code", "test-code");
+    }
     back.searchParams.set("state", url.searchParams.get("state")!);
     return route.fulfill({ status: 302, headers: { Location: back.href } });
   });

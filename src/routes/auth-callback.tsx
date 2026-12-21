@@ -6,7 +6,7 @@ import { useAuth } from "react-oidc-context";
 import { LuLogIn } from "react-icons/lu";
 import { useNavigate } from "react-router";
 
-import { useSignIn } from "../auth";
+import { silentSignInFallback, useSignIn } from "../auth";
 
 /** Keycloak returns here; the auth provider finishes sign-in and navigates on. */
 export default function AuthCallback() {
@@ -15,6 +15,12 @@ export default function AuthCallback() {
   const signIn = useSignIn();
   const navigate = useNavigate();
 
+  // Sign-in without a prompt found no SSO session: back to the page, signed out.
+  const fallback = silentSignInFallback(auth.error);
+  useEffect(() => {
+    if (fallback) void navigate(fallback, { replace: true });
+  }, [fallback, navigate]);
+
   // Opened directly, without a sign-in in progress.
   useEffect(() => {
     if (!auth.isLoading && !auth.error && !window.location.search.includes("code=")) {
@@ -22,7 +28,7 @@ export default function AuthCallback() {
     }
   }, [auth.isLoading, auth.error, navigate]);
 
-  if (auth.error) {
+  if (auth.error && !fallback) {
     return (
       <StatusPage
         icon={<LuLogIn />}

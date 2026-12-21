@@ -48,6 +48,8 @@ procurement-hub syncs team memberships from every token it receives ([Team6083/p
 
 The portal keeps tokens in sessionStorage and renews them with the refresh token only.
 
+sessionStorage belongs to one tab, so the first time a tab opens the portal it sends the browser to Keycloak with `prompt=none`, a top-level redirect rather than a check-sso iframe. With an SSO session at Keycloak the user comes back signed in without a click; without one Keycloak answers `login_required` and the portal stays signed out with its Sign in button. A tab tries this once: after signing out, or when no SSO session was found, it waits for the button.
+
 ## Logout redirect URIs
 
 Valid post logout redirect URIs: `https://<portal host>/`; in the testing realm also `http://localhost:5173/`.
