@@ -22,6 +22,7 @@ APP_CONFIG="$(cat config.local.json)" npm run build:cloudflare
 
 - The build embeds its commit and writes it to `version.json`, so open pages can tell when a newer version is deployed. The commit is `VITE_APP_COMMIT`, else `WORKERS_CI_COMMIT_SHA` (set by Cloudflare Workers Builds), else `git rev-parse HEAD`; a production build without one fails. The footer shows the version from `VITE_APP_VERSION`, else from a `vX.Y.Z` tag on the built commit (Workers Builds clones without tags, so there it asks `origin` with `git ls-remote`), else the commit. See `scripts/build-env.ts`.
 - `scripts/write-config.mjs` runs after the build. It validates `APP_CONFIG` and writes `build/client/config.json`, `build/client/_headers` (CSP, security headers, caching) and `wrangler.jsonc`. An invalid `APP_CONFIG` fails the build. Without `APP_CONFIG`, no `config.json` is written and the deployer provides one, except on Workers Builds, where a missing `APP_CONFIG` fails the build.
+- `write-config.mjs` also writes `build/client/manifest.webmanifest`, the web app manifest that makes the portal installable, named `Portal · <orgName>` from `APP_CONFIG` and scoped to `VITE_BASE_PATH`. See [Installing as an app](#installing-as-an-app).
 - `wrangler.jsonc` is generated and not committed. To change the Workers compatibility date, edit `COMPATIBILITY_DATE` in `scripts/write-config.mjs` and test.
 
 ## Deployment
@@ -54,6 +55,14 @@ Every push to a branch other than `release` builds a [Preview](https://developer
 - Sign-in on a Preview needs its `/auth/callback` URL in the Keycloak client's redirect URIs and its origin in the web origins and in the CORS settings of every API a widget calls ([docs/keycloak.md](docs/keycloak.md)). Without it, the Preview shows the public home page and sign-in fails.
 
 Attach the portal's domain to the Worker in Cloudflare (Workers → the Worker → Domains & Routes). After a deploy, check the headers with `curl -I` on `/`, a client-side route, `/config.json` and a file under `/assets/`.
+
+## Installing as an app
+
+The portal can be installed as an app that opens in its own window. It has a web app manifest and icons but no service worker: every page needs Keycloak and the team's APIs, so there is nothing useful to show offline, and a cached `index.html` would hold back new versions.
+
+- Chromium browsers (Chrome, Edge, Android) offer the install themselves; the account menu then shows **Install app**, which opens the browser's install dialog (`src/install.ts`). Other browsers never offer it, so the item does not show there: on iOS and iPadOS, use Share → Add to Home Screen in Safari.
+- The icons in `public/` are rendered from the SVGs in `scripts/icons/` by `scripts/icons/build.sh` (needs ImageMagick 7). They are a placeholder until the team has a logo: replace the SVGs, run the script and commit the PNGs. Keep the artwork of `icon-maskable.svg` inside the middle 80%, which every launcher shape keeps.
+- `src/manifest.ts` holds the manifest, the app's name and the theme color.
 
 ## Styling
 

@@ -3,6 +3,9 @@
 // Reads APP_CONFIG (the whole config.json as JSON), validates it and writes:
 //   build/client/config.json  only when APP_CONFIG is set
 //   build/client/_headers     security headers, CSP and caching
+//   build/client/manifest.webmanifest
+//                             the web app manifest, named with orgName
+//                             (VITE_BASE_PATH)
 //   wrangler.jsonc            Workers static assets settings (not committed;
 //                             WORKER_NAME, WORKERS_DEV, PREVIEW_URLS)
 //
@@ -14,6 +17,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { configIssues } from "../src/config-schema.ts";
+import { webManifest } from "../src/manifest.ts";
 
 const CLIENT_DIR = "build/client";
 // The Worker's name: WORKER_NAME, else the package name.
@@ -131,6 +135,13 @@ if (appConfig) {
     "write-config: APP_CONFIG is not set; config.json is not written and the CSP allows no API or Keycloak origin",
   );
 }
+
+const manifest = webManifest({
+  orgName: appConfig?.config.orgName,
+  basePath: process.env.VITE_BASE_PATH,
+});
+writeFileSync(join(CLIENT_DIR, "manifest.webmanifest"), `${JSON.stringify(manifest, null, 2)}\n`);
+console.log(`write-config: wrote ${CLIENT_DIR}/manifest.webmanifest`);
 
 const headers = `/*
   Content-Security-Policy: ${csp}

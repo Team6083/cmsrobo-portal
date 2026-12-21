@@ -1,6 +1,6 @@
 import type { AppConfig } from "./config";
 import i18n from "./i18n";
-import { accountConsoleUrl, meta } from "./root";
+import { accountConsoleUrl, links, meta } from "./root";
 
 const config: AppConfig = {
   apis: {},
@@ -47,6 +47,18 @@ describe("accountConsoleUrl", () => {
   it("ignores a trailing slash on the authority", () => {
     expect(accountConsoleUrl("https://auth.example.org/realms/x/")).toBe(
       "https://auth.example.org/realms/x/account",
+    );
+  });
+});
+
+describe("root links", () => {
+  it("names the icons and the manifest that make the portal installable", () => {
+    expect(links()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ rel: "icon", href: "/icon.svg" }),
+        expect.objectContaining({ rel: "apple-touch-icon", href: "/apple-touch-icon.png" }),
+        expect.objectContaining({ rel: "manifest", href: "/manifest.webmanifest" }),
+      ]),
     );
   });
 });

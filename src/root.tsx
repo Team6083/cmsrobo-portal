@@ -30,12 +30,14 @@ import {
   UiProvider,
   useFrontendOutdated,
 } from "@team6083/ui";
-import { LuFileQuestion, LuKeyRound, LuTriangleAlert } from "react-icons/lu";
+import { LuDownload, LuFileQuestion, LuKeyRound, LuTriangleAlert } from "react-icons/lu";
 
 import type { Route } from "./+types/root";
 import { AuthProvider, AutoSignIn, useSignIn, useSignOut } from "./auth";
 import { loadConfig, useRuntimeConfig } from "./config";
 import i18n, { detectLanguage, LANGUAGE_OPTIONS, setLanguage } from "./i18n";
+import { promptInstall, useInstallPrompt } from "./install";
+import { APP_NAME, appTitle, THEME_COLOR } from "./manifest";
 
 export async function clientLoader() {
   // Before the first render, so the page never shows in the wrong language.
@@ -48,17 +50,21 @@ export function shouldRevalidate() {
   return false;
 }
 
-/** The product name, the same in every language. */
-export const APP_NAME = "Portal";
-
 export function meta({ loaderData }: Route.MetaArgs) {
-  const orgName = loaderData?.config.orgName;
-  return [{ title: [APP_NAME, orgName].filter(Boolean).join(" · ") }];
+  return [{ title: appTitle(loaderData?.config.orgName) }];
 }
 
-// No icon yet: an empty data: URL stops the browser asking for /favicon.ico,
-// which the SPA fallback would answer with index.html.
-export const links: Route.LinksFunction = () => [{ rel: "icon", href: "data:," }];
+// The icons and the manifest (written by scripts/write-config.mjs) make the
+// portal installable. Naming the icon also stops the browser asking for
+// /favicon.ico, which the SPA fallback would answer with index.html.
+export const links: Route.LinksFunction = () => {
+  const base = import.meta.env.BASE_URL;
+  return [
+    { rel: "icon", href: `${base}icon.svg`, type: "image/svg+xml" },
+    { rel: "apple-touch-icon", href: `${base}apple-touch-icon.png` },
+    { rel: "manifest", href: `${base}manifest.webmanifest` },
+  ];
+};
 
 /** Keycloak's account console for the realm at authority. */
 export function accountConsoleUrl(authority: string): string {
@@ -82,6 +88,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content={THEME_COLOR} />
         <Meta />
         <Links />
       </head>
@@ -156,6 +163,7 @@ function Account() {
   const auth = useAuth();
   const signIn = useSignIn();
   const signOut = useSignOut();
+  const installPrompt = useInstallPrompt();
 
   if (auth.isLoading) return null;
   if (!auth.user) return <SignInButton onClick={signIn} />;
@@ -168,12 +176,19 @@ function Account() {
       detail={profile.email}
       onSelect={(value) => {
         if (value === "account") window.location.assign(accountConsoleUrl(oidc.authority));
+        if (value === "install" && installPrompt) void promptInstall(installPrompt);
       }}
     >
       <Menu.Item value="account">
         <LuKeyRound />
         {t("account.manage")}
       </Menu.Item>
+      {installPrompt && (
+        <Menu.Item value="install">
+          <LuDownload />
+          {t("account.install")}
+        </Menu.Item>
+      )}
       <LanguageMenu
         languages={LANGUAGE_OPTIONS}
         value={i18n.language}

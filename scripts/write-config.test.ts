@@ -32,7 +32,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 function run(env: Record<string, string>) {
   return spawnSync(process.execPath, [SCRIPT], {
     cwd: dir,
-    env: { ...process.env, APP_CONFIG: "", WORKER_NAME: "", WORKERS_CI: "", WORKERS_DEV: "", ...env },
+    env: { ...process.env, APP_CONFIG: "", VITE_BASE_PATH: "", WORKER_NAME: "", WORKERS_CI: "", WORKERS_DEV: "", ...env },
     encoding: "utf8",
   });
 }
@@ -66,6 +66,26 @@ describe("write-config", () => {
     expect(wrangler.workers_dev).toBe(true);
     expect(wrangler.preview_urls).toBe(true);
     expect(wrangler.previews).toEqual({});
+  });
+
+  it("writes the web app manifest, named after the organization", () => {
+    const result = run({ APP_CONFIG: JSON.stringify({ ...config, orgName: "Example Robotics" }) });
+    expect(result.status).toBe(0);
+    const manifest = JSON.parse(read("build/client/manifest.webmanifest"));
+    expect(manifest.name).toBe("Portal · Example Robotics");
+    expect(manifest.start_url).toBe("/");
+  });
+
+  it("puts the manifest under VITE_BASE_PATH", () => {
+    run({ APP_CONFIG: JSON.stringify(config), VITE_BASE_PATH: "/portal" });
+    const manifest = JSON.parse(read("build/client/manifest.webmanifest"));
+    expect(manifest.name).toBe("Portal");
+    expect(manifest.scope).toBe("/portal/");
+  });
+
+  it("writes the manifest without APP_CONFIG too", () => {
+    expect(run({}).status).toBe(0);
+    expect(JSON.parse(read("build/client/manifest.webmanifest")).name).toBe("Portal");
   });
 
   it("keeps preview URLs on when the workers.dev URL is off, unless PREVIEW_URLS turns them off", () => {

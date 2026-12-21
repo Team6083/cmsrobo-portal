@@ -24,7 +24,8 @@
     "description": "An unexpected error occurred."
   },
   "account": {
-    "manage": "Manage account"
+    "manage": "Manage account",
+    "install": "Install app"
   },
   "backHome": "Back to home",
   "auth": {
