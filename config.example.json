@@ -11,7 +11,7 @@
   "orgName": "Example Robotics",
   "news": [
     {
-      "text": { "en": "Welcome to the new portal", "zh-TW": "新的入口網站上線了" },
+      "text": { "en": "Welcome to the new portal", "zh-TW": "新的 Portal 上線了" },
       "date": "2026-12-20"
     }
   ],

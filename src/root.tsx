@@ -48,9 +48,21 @@ export function shouldRevalidate() {
   return false;
 }
 
+/** The product name, the same in every language. */
+export const APP_NAME = "Portal";
+
 export function meta({ loaderData }: Route.MetaArgs) {
   const orgName = loaderData?.config.orgName;
-  return [{ title: [i18n.t("app.name"), orgName].filter(Boolean).join(" · ") }];
+  return [{ title: [APP_NAME, orgName].filter(Boolean).join(" · ") }];
+}
+
+// No icon yet: an empty data: URL stops the browser asking for /favicon.ico,
+// which the SPA fallback would answer with index.html.
+export const links: Route.LinksFunction = () => [{ rel: "icon", href: "data:," }];
+
+/** Keycloak's account console for the realm at authority. */
+export function accountConsoleUrl(authority: string): string {
+  return `${authority.replace(/\/+$/, "")}/account`;
 }
 
 /** While config.json loads; also what the static index.html shows. */
@@ -115,11 +127,10 @@ export function retryQuery(failureCount: number, error: unknown): boolean {
 }
 
 function Frame({ children }: { children: React.ReactNode }) {
-  const { t } = useTranslation();
   const { orgName } = useRuntimeConfig();
   return (
     <AppShell
-      appName={t("app.name")}
+      appName={APP_NAME}
       orgName={orgName}
       renderLink={(href, children) => <Link to={href}>{children}</Link>}
       account={<Account />}
@@ -154,7 +165,7 @@ function Account() {
       image={profile.picture}
       detail={profile.email}
       onSelect={(value) => {
-        if (value === "account") window.location.assign(oidc?.authority ?? "/account");
+        if (value === "account") window.location.assign(accountConsoleUrl(oidc.authority));
       }}
     >
       <Menu.Item value="account">

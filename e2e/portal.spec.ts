@@ -23,7 +23,7 @@ test.describe("in Traditional Chinese", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "團隊服務" })).toBeVisible();
     await expect(page.getByText("網頁封存")).toBeVisible();
-    await expect(page).toHaveTitle("入口網站 · Example Robotics");
+    await expect(page).toHaveTitle("Portal · Example Robotics");
   });
 });
 

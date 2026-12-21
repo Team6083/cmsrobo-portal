@@ -13,7 +13,6 @@ const TYPES = {
   ".css": "text/css",
   ".json": "application/json",
   ".svg": "image/svg+xml",
-  ".ico": "image/x-icon",
 };
 
 // Only the /* block's headers; enough for these tests.

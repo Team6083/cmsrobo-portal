@@ -1,6 +1,6 @@
 import type { AppConfig } from "./config";
 import i18n from "./i18n";
-import { meta } from "./root";
+import { accountConsoleUrl, meta } from "./root";
 
 const config: AppConfig = {
   apis: {},
@@ -23,9 +23,9 @@ describe("root meta", () => {
     expect(title({ config })).toEqual([{ title: "Portal · Example Robotics" }]);
   });
 
-  it("follows the current language", async () => {
+  it("is called Portal in every language", async () => {
     await i18n.changeLanguage("zh-TW");
-    expect(title({ config })).toEqual([{ title: "入口網站 · Example Robotics" }]);
+    expect(title({ config })).toEqual([{ title: "Portal · Example Robotics" }]);
   });
 
   it("leaves out the organization when it isn't configured", () => {
@@ -34,5 +34,19 @@ describe("root meta", () => {
 
   it("still has a title when config.json didn't load", () => {
     expect(title(undefined)).toEqual([{ title: "Portal" }]);
+  });
+});
+
+describe("accountConsoleUrl", () => {
+  it("opens the realm's account console", () => {
+    expect(accountConsoleUrl("https://auth.example.org/realms/x")).toBe(
+      "https://auth.example.org/realms/x/account",
+    );
+  });
+
+  it("ignores a trailing slash on the authority", () => {
+    expect(accountConsoleUrl("https://auth.example.org/realms/x/")).toBe(
+      "https://auth.example.org/realms/x/account",
+    );
   });
 });
