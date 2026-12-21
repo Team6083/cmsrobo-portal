@@ -34,6 +34,33 @@ export function latestNews(news: NewsConfig[]): NewsConfig | undefined {
   );
 }
 
+const CJK = /[\u3040-\u30ff\u3400-\u9fff]/;
+const LATIN_OR_DIGIT = /[0-9A-Za-z]/;
+
+/**
+ * The date as "Monday, December 21" or "12 月 21 日 星期一": Intl runs Chinese
+ * into the digits ("12月21日星期一"), so put a space where a part meets
+ * Chinese, as Chinese copywriting guidelines ask.
+ */
+export function formatToday(date: Date, locale: string): string {
+  const parts = new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }).formatToParts(date);
+  return parts.reduce((text, { value }) => {
+    const before = text.at(-1);
+    const after = value[0];
+    const spaced =
+      before !== undefined &&
+      after !== undefined &&
+      (CJK.test(before) || CJK.test(after)) &&
+      (CJK.test(before) || LATIN_OR_DIGIT.test(before)) &&
+      (CJK.test(after) || LATIN_OR_DIGIT.test(after));
+    return spaced ? `${text} ${value}` : text + value;
+  }, "");
+}
+
 /** Like a phone's "at a glance": a greeting, today's date and the newest notice. */
 function AtAGlance() {
   const { t, i18n } = useTranslation();
@@ -44,11 +71,7 @@ function AtAGlance() {
   if (name) greeting = t("home.greeting", { name });
   else if (orgName) greeting = t("home.welcome", { orgName });
 
-  const today = new Intl.DateTimeFormat(i18n.language, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }).format(new Date());
+  const today = formatToday(new Date(), i18n.language);
   const latest = latestNews(news);
   const latestText = latest && localize(latest.text, i18n.language);
 

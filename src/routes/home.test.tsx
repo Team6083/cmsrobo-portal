@@ -5,7 +5,7 @@ import { I18nextProvider } from "react-i18next";
 
 import type { AppConfig } from "../config";
 import i18n from "../i18n";
-import Home, { groupServices, latestNews } from "./home";
+import Home, { formatToday, groupServices, latestNews } from "./home";
 
 let config: AppConfig;
 vi.mock("../config", () => ({ useRuntimeConfig: () => config }));
@@ -114,6 +114,13 @@ describe("Home", () => {
     expect(screen.queryByText("Old news")).not.toBeInTheDocument();
     await i18n.changeLanguage("zh-TW");
     expect(await screen.findByRole("link", { name: "週五大掃除" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["en", "Sunday, December 20"],
+    ["zh-TW", "12 月 20 日 星期日"],
+  ])("formats the date in %s with spaces around the numbers", (locale, text) => {
+    expect(formatToday(new Date(2026, 11, 20, 9), locale)).toBe(text);
   });
 
   it("shows today's date", () => {
