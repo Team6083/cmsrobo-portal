@@ -12,7 +12,7 @@ import {
   ScrollRestoration,
 } from "react-router";
 
-import { Box, Button, Center, Code, Menu, Spinner, Text } from "@chakra-ui/react";
+import { Box, Button, Center, Code, IconButton, Menu, Spinner, Text } from "@chakra-ui/react";
 import {
   AccountMenu,
   ApiError,
@@ -27,6 +27,7 @@ import {
   SignOutMenuItem,
   StatusPage,
   Toaster,
+  Tooltip,
   UiProvider,
   useFrontendOutdated,
 } from "@team6083/ui";
@@ -142,6 +143,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       appName={APP_NAME}
       orgName={orgName}
       renderLink={(href, children) => <Link to={href}>{children}</Link>}
+      actions={<InstallButton />}
       account={<Account />}
       buildInfo={
         <BuildInfo
@@ -157,13 +159,34 @@ function Frame({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * Offers the browser's install dialog, signed in or not. Shown only while a
+ * Chromium browser offers the install (src/install.ts).
+ */
+function InstallButton() {
+  const { t } = useTranslation();
+  const installPrompt = useInstallPrompt();
+  if (!installPrompt) return null;
+  return (
+    <Tooltip content={t("install")}>
+      <IconButton
+        variant="ghost"
+        size="sm"
+        aria-label={t("install")}
+        onClick={() => void promptInstall(installPrompt)}
+      >
+        <LuDownload />
+      </IconButton>
+    </Tooltip>
+  );
+}
+
 function Account() {
   const { oidc } = useRuntimeConfig();
   const { t, i18n } = useTranslation();
   const auth = useAuth();
   const signIn = useSignIn();
   const signOut = useSignOut();
-  const installPrompt = useInstallPrompt();
 
   if (auth.isLoading) return null;
   if (!auth.user) return <SignInButton onClick={signIn} />;
@@ -176,19 +199,13 @@ function Account() {
       detail={profile.email}
       onSelect={(value) => {
         if (value === "account") window.location.assign(accountConsoleUrl(oidc.authority));
-        if (value === "install" && installPrompt) void promptInstall(installPrompt);
       }}
     >
       <Menu.Item value="account">
         <LuKeyRound />
         {t("account.manage")}
       </Menu.Item>
-      {installPrompt && (
-        <Menu.Item value="install">
-          <LuDownload />
-          {t("account.install")}
-        </Menu.Item>
-      )}
+
       <LanguageMenu
         languages={LANGUAGE_OPTIONS}
         value={i18n.language}

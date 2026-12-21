@@ -38,4 +38,12 @@ describe("useInstallPrompt", () => {
     expect(event.prompt).toHaveBeenCalledOnce();
     expect(result.current).toBeNull();
   });
+
+  it("drops the offer quietly when the browser refuses to prompt", async () => {
+    const { result } = renderHook(() => useInstallPrompt());
+    const event = offer();
+    event.prompt = vi.fn().mockRejectedValue(new DOMException("No user activation", "NotAllowedError"));
+    await expect(act(() => promptInstall(event))).resolves.toBeUndefined();
+    expect(result.current).toBeNull();
+  });
 });

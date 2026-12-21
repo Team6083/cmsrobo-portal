@@ -24,9 +24,9 @@
     "description": "發生了預期外的錯誤。"
   },
   "account": {
-    "manage": "管理帳號",
-    "install": "安裝 App"
+    "manage": "管理帳號"
   },
+  "install": "安裝 App",
   "backHome": "回到首頁",
   "auth": {
     "signingIn": "登入中…",

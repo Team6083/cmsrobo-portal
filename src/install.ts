@@ -46,8 +46,16 @@ export function useInstallPrompt(): BeforeInstallPromptEvent | null {
   );
 }
 
-/** Shows the browser's install dialog. An event can prompt only once, so it is dropped either way. */
+/**
+ * Shows the browser's install dialog. An event can prompt only once, so it is
+ * dropped either way. A refused prompt (say, the click no longer counts as
+ * the user's) needs nothing: the browser offers the install again later.
+ */
 export async function promptInstall(event: BeforeInstallPromptEvent): Promise<void> {
   set(null);
-  await event.prompt();
+  try {
+    await event.prompt();
+  } catch {
+    // Nothing to undo; see above.
+  }
 }

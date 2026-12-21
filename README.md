@@ -60,9 +60,9 @@ Attach the portal's domain to the Worker in Cloudflare (Workers → the Worker �
 
 The portal can be installed as an app that opens in its own window. It has a web app manifest and icons but no service worker: every page needs Keycloak and the team's APIs, so there is nothing useful to show offline, and a cached `index.html` would hold back new versions.
 
-- Chromium browsers (Chrome, Edge, Android) offer the install themselves; the account menu then shows **Install app**, which opens the browser's install dialog (`src/install.ts`). Other browsers never offer it, so the item does not show there: on iOS and iPadOS, use Share → Add to Home Screen in Safari.
+- When a Chromium browser (Chrome, Edge, Android) offers the install, the header shows an **Install app** button, signed in or not, in place of the browser's own banner; it opens the browser's install dialog (`src/install.ts`). Other browsers never offer it, so the button does not show there: on iOS and iPadOS, use Share → Add to Home Screen in Safari.
 - The icons in `public/` are rendered from the SVGs in `scripts/icons/` by `scripts/icons/build.sh` (needs ImageMagick 7). They are a placeholder until the team has a logo: replace the SVGs, run the script and commit the PNGs. Keep the artwork of `icon-maskable.svg` inside the middle 80%, which every launcher shape keeps.
-- `src/manifest.ts` holds the manifest, the app's name and the theme color.
+- `src/manifest.ts` holds the manifest, the app's name and the theme color. `scripts/manifest-file.ts` serves it in `npm run dev` and puts one named plain Portal in every build, which `write-config.mjs` then rewrites.
 
 ## Styling
 
