@@ -20,3 +20,6 @@
 
 # Design notes kept out of the repository
 /docs/design/
+
+# TypeScript incremental build state
+*.tsbuildinfo
