@@ -96,7 +96,7 @@ const compact = <T extends Record<string, unknown>>(value: T) =>
     Object.entries(value).filter(([, entry]) => entry !== undefined),
   ) as T;
 
-export function servicesToForm(doc: AdminServices): ServicesForm {
+export function servicesToForm(doc: Omit<AdminServices, "version">): ServicesForm {
   return {
     categories: doc.categories.map((category) => ({
       id: category.id,

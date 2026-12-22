@@ -222,6 +222,10 @@ const AdminVisible = {
 
 /** GET /api/v1/admin/services: everything, with who may see it. */
 export const AdminServicesSchema = z.object({
+  version: z
+    .number()
+    .int()
+    .meta({ description: "Read-only; send it back as If-Match. The same as the ETag, which a proxy may weaken." }),
   categories: z.array(z.object({ id: z.string(), name: LocalizedTextSchema, ...AdminVisible })),
   services: z.array(PublicServiceSchema.extend(AdminVisible)),
 });

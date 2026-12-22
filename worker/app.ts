@@ -170,12 +170,16 @@ const getMe: Handler = async (ctx) => {
 
 const documentOf = ({ categories, services }: ServicesSnapshot): ServicesDocument => ({ categories, services });
 
-const adminHeaders = (version: number) => ({ "Cache-Control": "no-store", ETag: etag(version) });
+// no-transform: Cloudflare weakens a strong ETag when it compresses a
+// response, and a weak If-Match is 412; the body carries the version too.
+const adminHeaders = (version: number) => ({ "Cache-Control": "no-store, no-transform", ETag: etag(version) });
+
+const adminServices = (doc: ServicesDocument, version: number) => ({ version, ...doc });
 
 const adminGetServices: Handler = async (ctx) => {
   await requireAdmin(ctx);
   const snapshot = await readServices(ctx.env.DB);
-  return json(documentOf(snapshot), { headers: adminHeaders(snapshot.version) });
+  return json(adminServices(documentOf(snapshot), snapshot.version), { headers: adminHeaders(snapshot.version) });
 };
 
 const adminPutServices: Handler = async (ctx) => {
@@ -185,13 +189,15 @@ const adminPutServices: Handler = async (ctx) => {
   const current = await readServices(ctx.env.DB);
   if (current.version !== expected) throw versionConflict(current.version);
   const before = documentOf(current);
-  if (sameContent(before, doc)) return json(before, { headers: adminHeaders(current.version) });
+  if (sameContent(before, doc)) {
+    return json(adminServices(before, current.version), { headers: adminHeaders(current.version) });
+  }
 
   const version = await replaceServices(ctx.env.DB, doc, expected, viewer.sub, auditChanges(before, doc));
   if (version === undefined) throw versionConflict((await readServices(ctx.env.DB)).version);
   await ctx.deps.cache.delete("services", ctx.url.origin).catch(() => {});
   ctx.log("info", "services_replaced", { actor: viewer.sub, version });
-  return json(doc, { headers: adminHeaders(version) });
+  return json(adminServices(doc, version), { headers: adminHeaders(version) });
 };
 
 // ---- Managing news ----

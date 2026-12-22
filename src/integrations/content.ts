@@ -213,6 +213,16 @@ export function useMe() {
 
 export type Versioned<T> = { data: T; etag: string };
 
+/**
+ * The If-Match for a services response, from the version in its body: a
+ * proxy may have weakened the ETag header (Cloudflare does when it
+ * compresses), and the API refuses a weak one.
+ */
+const versionedServices = ({ data }: Result<AdminServices>): Versioned<AdminServices> => ({
+  data,
+  etag: `"${data.version}"`,
+});
+
 const versioned = <T>({ data, etag }: Result<T>): Versioned<T> => {
   if (!etag) throw new UnexpectedResponseError("no ETag");
   return { data, etag };
@@ -223,7 +233,7 @@ export const adminApi = {
     tokens: TokenSource,
     signal?: AbortSignal,
   ): Promise<Versioned<AdminServices>> =>
-    versioned(
+    versionedServices(
       await request("GET", "/admin/services", tokens, AdminServicesSchema, {
         signal,
       }),
@@ -233,7 +243,7 @@ export const adminApi = {
     doc: ServicesDocument,
     etag: string,
   ) =>
-    versioned(
+    versionedServices(
       await request("PUT", "/admin/services", tokens, AdminServicesSchema, {
         body: doc,
         ifMatch: etag,

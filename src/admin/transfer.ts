@@ -27,7 +27,7 @@ const compact = <T extends Record<string, unknown>>(value: T) =>
   Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as T;
 
 /** The saved content as a file: news without the API's ids, versions and times. */
-export function contentFile(services: AdminServices, news: AdminNews[]): ContentFile {
+export function contentFile(services: Omit<AdminServices, "version">, news: AdminNews[]): ContentFile {
   return {
     categories: services.categories.map((category) => compact({ ...category })),
     services: services.services.map((service) => compact({ ...service })),

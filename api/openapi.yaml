@@ -574,6 +574,11 @@ components:
     AdminServices:
       type: object
       properties:
+        version:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Read-only; send it back as If-Match. The same as the ETag, which a proxy may weaken.
         categories:
           type: array
           items:
@@ -713,6 +718,7 @@ components:
               - visibility
             additionalProperties: false
       required:
+        - version
         - categories
         - services
       additionalProperties: false

@@ -355,12 +355,13 @@ describe("managing services", () => {
     expect(((await response.json()) as { error: { code: string } }).error.code).toBe("forbidden");
   });
 
-  it("gives everything with who may see it, and the version as a strong ETag", async () => {
+  it("gives everything with who may see it, and the version as a strong ETag and in the body", async () => {
     await seedServices();
     const response = await h.call("/api/v1/admin/services", { headers: bearer(await adminToken()) });
     expect(response.headers.get("ETag")).toBe('"2"');
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(await response.json()).toEqual(doc);
+    // no-transform keeps Cloudflare from compressing it, which weakens the ETag.
+    expect(response.headers.get("Cache-Control")).toBe("no-store, no-transform");
+    expect(await response.json()).toEqual({ version: 2, ...doc });
   });
 
   it("replaces the whole list, records who changed what, and drops the cached copy", async () => {

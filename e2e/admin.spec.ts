@@ -35,7 +35,9 @@ async function fakeAdminApi(page: Page, { isAdmin = true } = {}) {
       state.version += 1;
       state.doc = request.postDataJSON();
     }
-    return route.fulfill({ headers: { ETag: `"${state.version}"` }, json: { version: state.version, ...state.doc } });
+    // Weak, as Cloudflare makes a strong ETag when it compresses: the page
+    // must take the version from the body.
+    return route.fulfill({ headers: { ETag: `W/"${state.version}"` }, json: { version: state.version, ...state.doc } });
   });
   await page.route("**/api/v1/admin/news?*", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   return state;
