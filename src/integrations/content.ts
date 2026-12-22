@@ -223,10 +223,6 @@ const versionedServices = ({ data }: Result<AdminServices>): Versioned<AdminServ
   etag: `"${data.version}"`,
 });
 
-const versioned = <T>({ data, etag }: Result<T>): Versioned<T> => {
-  if (!etag) throw new UnexpectedResponseError("no ETag");
-  return { data, etag };
-};
 
 export const adminApi = {
   services: async (
