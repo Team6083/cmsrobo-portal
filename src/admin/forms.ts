@@ -298,7 +298,8 @@ const VISIBILITY_RANK: Record<Visibility, number> = { public: 0, signed_in: 1, r
 
 /**
  * Who may see a service on the home page, with its category: a viewer needs
- * both permissions (worker/visibility.ts), so a narrower category wins.
+ * both permissions (worker/visibility.ts), so a narrower category wins, and a
+ * public service in a category follows it ("use the category's").
  * "category": the category's setting is what counts; "both": both are
  * restricted, and a viewer must be in each audience.
  */
@@ -309,7 +310,7 @@ export function effectiveVisibility(
   if (!category) return { shown: service, by: "service" };
   const own = VISIBILITY_RANK[service.visibility];
   const parent = VISIBILITY_RANK[category.visibility];
-  if (parent > own) return { shown: category, by: "category" };
+  if (parent > own || service.visibility === "public") return { shown: category, by: "category" };
   if (service.visibility === "restricted" && category.visibility === "restricted") {
     return { shown: service, by: "both" };
   }

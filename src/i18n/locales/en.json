@@ -147,7 +147,10 @@
       "byCategory": " (from category)",
       "andCategory": " + category",
       "byCategoryHint": "The category is narrower than the service's own setting, so the category's applies.",
-      "andCategoryHint": "Both the service and its category are restricted: a viewer must be in both audiences."
+      "andCategoryHint": "Both the service and its category are restricted: a viewer must be in both audiences.",
+      "followCategory": "Same as its category",
+      "followCategoryHelp": "Who may see the category may see it. Narrow it further with Signed-in members or a group.",
+      "noCategoryPublic": "With no category, Everyone means anyone, signed in or not."
     },
     "news": {
       "title": "News",

@@ -151,7 +151,8 @@ describe("effectiveVisibility", () => {
 
   it("takes the narrower of the service and its category", () => {
     expect(effectiveVisibility(v("public"), undefined)).toEqual({ shown: v("public"), by: "service" });
-    expect(effectiveVisibility(v("public"), v("public"))).toEqual({ shown: v("public"), by: "service" });
+    // Public in a category is "use the category's".
+    expect(effectiveVisibility(v("public"), v("public"))).toEqual({ shown: v("public"), by: "category" });
     expect(effectiveVisibility(v("public"), v("signed_in"))).toEqual({ shown: v("signed_in"), by: "category" });
     expect(effectiveVisibility(v("signed_in"), v("restricted", "/a"))).toEqual({
       shown: v("restricted", "/a"),

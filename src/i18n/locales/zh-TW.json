@@ -147,7 +147,10 @@
       "byCategory": "（依分類）",
       "andCategory": "＋分類限制",
       "byCategoryHint": "分類的範圍比服務自己的設定窄，所以以分類為準。",
-      "andCategoryHint": "服務和分類都有限定：訪客要同時符合兩邊才看得到。"
+      "andCategoryHint": "服務和分類都有限定：訪客要同時符合兩邊才看得到。",
+      "followCategory": "沿用分類",
+      "followCategoryHelp": "看得到這個分類的人就看得到它。要再縮小範圍，選「登入的成員」或指定群組。",
+      "noCategoryPublic": "沒有分類時，「所有人」就是任何人，不用登入。"
     },
     "news": {
       "title": "公告",

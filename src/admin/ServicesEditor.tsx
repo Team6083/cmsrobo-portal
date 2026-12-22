@@ -628,6 +628,8 @@ function ServiceDrawer({
   const { t, i18n } = useTranslation();
   const { control, getValues } = useFormContext<ServicesForm>();
   const categories = useWatch({ control, name: "categories" }) ?? [];
+  const categoryId = (useWatch({ control, name: `services.${index}.category` }) ?? "").trim();
+  const category = categoryId ? categories.find((item) => item.id.trim() === categoryId) : undefined;
   const zh = i18n.language === "zh-TW";
   const categoryOptions = [
     { value: "", label: t("admin.services.noCategory") },
@@ -680,7 +682,11 @@ function ServiceDrawer({
         options={categoryOptions}
       />
       <SelectField name={`services.${index}.icon`} label={t("admin.services.icon")} options={iconOptions} />
-      <VisibilityFields prefix={`services.${index}.`} />
+      <VisibilityFields
+        prefix={`services.${index}.`}
+        publicLabel={category ? t("admin.services.followCategory") : undefined}
+        helper={category ? t("admin.services.followCategoryHelp") : t("admin.services.noCategoryPublic")}
+      />
       <LocalizedField name={`services.${index}.note`} label={t("admin.services.note")} multiline />
       <Controller
         control={control}

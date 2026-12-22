@@ -100,7 +100,13 @@ test("a service shows when its category narrows who may see it", async ({ page }
   await fakeAdminApi(page);
   await openManage(page);
   const wiki = page.getByRole("button", { name: "Drag Wiki to reorder" }).locator("xpath=..");
-  await expect(wiki.getByText("Everyone", { exact: true })).toBeVisible();
+  await expect(wiki.getByText("Everyone (from category)")).toBeVisible();
+
+  // A service in a category follows it unless narrowed.
+  await page.getByRole("button", { name: "Edit Wiki" }).click();
+  const select = page.getByRole("dialog").getByRole("combobox", { name: "Who can see it" });
+  await expect(select.locator("option:checked")).toHaveText("Same as its category");
+  await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
 
   await page.getByRole("button", { name: "Edit category Docs" }).click();
   const panel = page.getByRole("dialog");

@@ -122,6 +122,7 @@ export function SelectField({
   name,
   label,
   options,
+  helper,
 }: FieldProps & { options: { value: string; label: string }[] }) {
   const { register } = useFormContext();
   const error = useFieldError(name);
@@ -138,6 +139,7 @@ export function SelectField({
         </NativeSelect.Field>
         <NativeSelect.Indicator />
       </NativeSelect.Root>
+      {helper && <Field.HelperText>{helper}</Field.HelperText>}
       {error && <Field.ErrorText>{error}</Field.ErrorText>}
     </Field.Root>
   );
@@ -146,8 +148,13 @@ export function SelectField({
 /** Who may see an item; restricted asks for roles or groups. */
 export function VisibilityFields<F extends FieldValues>({
   prefix,
+  publicLabel,
+  helper,
 }: {
   prefix: string;
+  /** In place of "Everyone", e.g. for a service that follows its category. */
+  publicLabel?: string;
+  helper?: string;
 }) {
   const { t } = useTranslation();
   const visibility = useWatch({
@@ -158,9 +165,10 @@ export function VisibilityFields<F extends FieldValues>({
       <SelectField
         name={`${prefix}visibility`}
         label={t("admin.visibility.label")}
+        helper={helper}
         options={VISIBILITIES.map((value) => ({
           value,
-          label: t(`admin.visibility.${value}`),
+          label: value === "public" && publicLabel ? publicLabel : t(`admin.visibility.${value}`),
         }))}
       />
       {visibility === "restricted" && (
