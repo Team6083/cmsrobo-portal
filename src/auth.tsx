@@ -4,6 +4,7 @@ import { AuthProvider as OidcProvider, hasAuthParams, useAuth } from "react-oidc
 import { useLocation, useNavigate } from "react-router";
 
 import { useRuntimeConfig } from "./config";
+import { clearStoredContent } from "./integrations/content";
 
 /** Where Keycloak sends the browser back after sign-in. */
 export const CALLBACK_PATH = "auth/callback";
@@ -118,5 +119,9 @@ export function useSignIn() {
 /** Signs out at Keycloak and comes back to the home page. */
 export function useSignOut() {
   const auth = useAuth();
-  return () => auth.signoutRedirect({ id_token_hint: auth.user?.id_token });
+  return () => {
+    // What this person could see stays behind otherwise, for the next one on this browser.
+    clearStoredContent();
+    return auth.signoutRedirect({ id_token_hint: auth.user?.id_token });
+  };
 }

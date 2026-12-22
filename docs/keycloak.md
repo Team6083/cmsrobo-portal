@@ -25,7 +25,16 @@ One Audience mapper per API the portal calls, on this client's dedicated scope (
 
 | API | Included Client Audience |
 | --- | --- |
+| The portal's content API | `cmsrobo-portal-api` |
 | procurement-hub (widget `procurement-hub`) | `procurement-hub-api` |
+
+And a Group Membership mapper on the same scope, for items restricted to groups ([content-api.md](content-api.md#who-sees-what)):
+
+| Setting | Value |
+| --- | --- |
+| Token claim name | `groups` (or what `OIDC_GROUPS_CLAIM` names) |
+| Full group path | On |
+| Add to access token | On |
 
 ## Roles
 
@@ -36,6 +45,22 @@ Assign to the dedicated scope (*Scope → Assign role*) the roles an API the por
 | procurement-hub | The client roles of `procurement-hub-api` named in its `ALLOWED_ROLES`, `PURCHASER_ROLES` and `RECEIVER_ROLES`. Without them the widget says the user has no access, or leaves out purchasing and receiving work. |
 
 procurement-hub syncs team memberships from every token it receives ([Team6083/procurement-hub#149](https://github.com/Team6083/procurement-hub/issues/149)). Until it syncs only from its own client, don't add its widget in a deployment whose procurement-hub uses role-mapping rules: the portal's token lacks the claims those rules match, and the sync would drop the user's team memberships and batch assignments.
+
+## Content API
+
+The portal's own API checks the portal's access token. It needs a client to be the audience and to hold its roles:
+
+| Setting | Value |
+| --- | --- |
+| Client ID | `cmsrobo-portal-api` |
+| Client authentication | On, with no flows enabled: it only names the audience and holds roles |
+| Client role | `admin`, for those who manage the home page's content |
+
+Assign `cmsrobo-portal-api` → `admin` to the portal's dedicated scope (*Scope → Assign role*) and to the admins, through a group. `ADMIN_ROLES` is then `cmsrobo-portal-api:admin` ([configuration.md](configuration.md#worker-settings)).
+
+A realm role named in an item's `audience.roles` also has to be assigned to the dedicated scope, or it never reaches the token and the item shows to admins only. Groups need no assignment.
+
+The Worker fetches the realm's keys (JWKS) when it first checks a token, again after 10 minutes, and when it meets a key it doesn't know, but never twice within a minute. Workers run in many isolates, each with its own copy, so Keycloak sees that once a minute per isolate, not once in all. When it cannot get keys, the API answers `503 upstream_unavailable`, not `401`, so the portal doesn't sign the user out.
 
 ## Token lifetimes
 

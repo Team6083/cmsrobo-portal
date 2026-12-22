@@ -48,9 +48,6 @@ beforeEach(async () => {
   config = {
     apis: { procurement: { baseUrl: "https://api.procure.example.org" } },
     oidc: { authority: "https://auth.example.org/realms/x", clientId: "app-web", scope: "openid" },
-    services: [],
-    categories: [],
-    news: [],
     widgets: [{ type: "procurement-hub", api: "procurement", url: "https://procure.example.org/" }],
   };
 });

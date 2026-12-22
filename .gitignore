@@ -8,8 +8,16 @@
 
 # Runtime config and generated Cloudflare config
 /config.local.json
+/old-config.local.json
 /wrangler.jsonc
+/wrangler.preview-migrations.jsonc
+/wrangler.dev.jsonc
+/.dev.vars
+/.wrangler/
 
 # Playwright
 /test-results/
 /playwright-report/
+
+# Design notes kept out of the repository
+/docs/design/

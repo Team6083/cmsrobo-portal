@@ -13,7 +13,11 @@
     "otherCategory": "其他",
     "open": "開啟 {{name}}",
     "emptyTitle": "還沒有服務",
-    "emptyDescription": "在 config.json 的 services 加上服務。"
+    "emptyDescription": "管理員可以在「管理」頁加上服務。",
+    "loading": "正在載入服務",
+    "loadFailed": "無法載入服務。",
+    "retry": "再試一次",
+    "stale": "目前顯示的是你上次看到的服務，最新的內容沒有載入成功。"
   },
   "notFound": {
     "title": "找不到頁面",
@@ -51,6 +55,97 @@
       "problems": "未處理的到貨問題",
       "linesToClose": "待結案的明細",
       "deliveriesToMatch": "待對應的到貨"
+    }
+  },
+  "nav": {
+    "admin": "管理"
+  },
+  "admin": {
+    "title": "管理首頁",
+    "description": "首頁上的服務和公告，以及各自誰看得到。",
+    "tabs": {
+      "services": "服務",
+      "news": "公告"
+    },
+    "signInTitle": "登入後才能管理首頁",
+    "signInDescription": "只有管理員可以修改首頁的服務和公告。",
+    "signIn": "登入",
+    "noAccess": "只有管理員可以管理首頁。如果你應該要有權限，請聯絡資訊組。",
+    "switchAccount": "換一個帳號登入",
+    "loadFailed": "無法載入。",
+    "save": "儲存",
+    "discard": "放棄修改",
+    "cancel": "取消",
+    "edit": "編輯",
+    "remove": "刪除",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "saved": "已儲存",
+    "saveFailed": "儲存失敗",
+    "fixErrors": "請修正上面標示的欄位。",
+    "conflict": "有人先改過了",
+    "conflictDescription": "已載入最新版本，請再改一次。",
+    "lang": {
+      "en": "英文",
+      "zh": "中文"
+    },
+    "visibility": {
+      "label": "誰看得到",
+      "public": "所有人",
+      "signed_in": "登入的成員",
+      "restricted": "只有特定群組或角色",
+      "groups": "群組",
+      "groupsHelp": "群組的完整路徑，一行一個，例如 /members/mechanical。子群組的成員也算。",
+      "roles": "角色",
+      "rolesHelp": "一行一個：realm role，或 <client>:<role>。realm role 要先指派到 portal client 的 dedicated scope 才會出現在 token 裡，建議優先用群組。"
+    },
+    "categories": {
+      "title": "分類",
+      "description": "首頁依這個順序把服務分組。某人看不到分類底下任何服務時，這個分類對他就不顯示。",
+      "add": "新增分類",
+      "none": "沒有分類：服務會直接列出，不加標題。",
+      "item": "分類 {{n}}",
+      "id": "ID",
+      "idHelp": "小寫英文、數字和連字號；服務用它指定分類。",
+      "name": "標題"
+    },
+    "services": {
+      "title": "服務",
+      "description": "依這個順序顯示。放在分類裡的服務，要同時看得到服務和分類的人才會看到。",
+      "add": "新增服務",
+      "none": "還沒有服務。",
+      "untitled": "新服務",
+      "url": "網址",
+      "name": "名稱",
+      "serviceDescription": "用途",
+      "note": "誰可以用，或怎麼取得權限",
+      "category": "分類",
+      "noCategory": "無（列在「其他」）",
+      "icon": "圖示",
+      "defaultIcon": "預設（連結）",
+      "beta": "還在測試（beta）"
+    },
+    "news": {
+      "title": "公告",
+      "description": "每個人的首頁最上方，會顯示他看得到的最新一則。",
+      "add": "新增公告",
+      "none": "還沒有公告",
+      "more": "顯示更早的",
+      "text": "內容",
+      "date": "日期",
+      "url": "連結",
+      "publish": "發布",
+      "confirmDelete": "確定刪除",
+      "deleted": "已刪除"
+    },
+    "fieldErrors": {
+      "required": "必填。",
+      "invalid": "格式不正確。",
+      "too_long": "太長了。",
+      "surrounding_whitespace": "請刪掉開頭或結尾的空白。",
+      "duplicate": "已經有其他項目用了這個值。",
+      "not_found": "不存在。",
+      "unknown_field": "不認得這個欄位。"
     }
   }
 }

@@ -5,7 +5,7 @@ import globals from "globals"
 import tseslint from "typescript-eslint"
 
 export default defineConfig([
-  globalIgnores(["build", ".react-router", "node_modules", "test-results", "playwright-report"]),
+  globalIgnores(["build", ".react-router", "node_modules", "test-results", "playwright-report", ".wrangler", "worker/worker-configuration.d.ts"]),
   js.configs.recommended,
   tseslint.configs.recommended,
   reactHooks.configs.flat["recommended-latest"],

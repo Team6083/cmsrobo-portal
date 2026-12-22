@@ -13,7 +13,11 @@
     "otherCategory": "Other",
     "open": "Open {{name}}",
     "emptyTitle": "No services yet",
-    "emptyDescription": "Add them under services in config.json."
+    "emptyDescription": "Admins can add them on the Manage page.",
+    "loading": "Loading services",
+    "loadFailed": "Couldn't load the services.",
+    "retry": "Try again",
+    "stale": "Showing the services from your last visit; couldn't load the latest."
   },
   "notFound": {
     "title": "Page not found",
@@ -51,6 +55,97 @@
       "problems": "Open delivery problems",
       "linesToClose": "Order lines to close",
       "deliveriesToMatch": "Delivery lines to match"
+    }
+  },
+  "nav": {
+    "admin": "Manage"
+  },
+  "admin": {
+    "title": "Manage the home page",
+    "description": "The services and news everyone sees on the home page, and who may see each.",
+    "tabs": {
+      "services": "Services",
+      "news": "News"
+    },
+    "signInTitle": "Sign in to manage the home page",
+    "signInDescription": "Only admins can change the home page's services and news.",
+    "signIn": "Sign in",
+    "noAccess": "Only admins can manage the home page. If you should be one, contact the IT team.",
+    "switchAccount": "Sign in as someone else",
+    "loadFailed": "Couldn't load this.",
+    "save": "Save",
+    "discard": "Discard changes",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "remove": "Delete",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "saved": "Saved",
+    "saveFailed": "Couldn't save",
+    "fixErrors": "Fix the fields marked above.",
+    "conflict": "Someone else changed this first",
+    "conflictDescription": "The latest version is loaded; make your change again.",
+    "lang": {
+      "en": "English",
+      "zh": "Chinese"
+    },
+    "visibility": {
+      "label": "Who can see it",
+      "public": "Everyone",
+      "signed_in": "Signed-in members",
+      "restricted": "Only some groups or roles",
+      "groups": "Groups",
+      "groupsHelp": "Full group paths, one per line, such as /members/mechanical. Members of subgroups count too.",
+      "roles": "Roles",
+      "rolesHelp": "One per line: a realm role, or <client>:<role>. A realm role reaches the portal only once it is assigned to the portal client's dedicated scope; prefer groups."
+    },
+    "categories": {
+      "title": "Categories",
+      "description": "The headings services are listed under, in this order. A category with no service someone may see is hidden from them.",
+      "add": "Add category",
+      "none": "No categories: services are listed without headings.",
+      "item": "Category {{n}}",
+      "id": "ID",
+      "idHelp": "Lowercase letters, digits and dashes; services name it.",
+      "name": "Heading"
+    },
+    "services": {
+      "title": "Services",
+      "description": "In the order they show. A service in a category shows only to people who may see both.",
+      "add": "Add service",
+      "none": "No services yet.",
+      "untitled": "New service",
+      "url": "Address",
+      "name": "Name",
+      "serviceDescription": "What it is for",
+      "note": "Who may use it, or how to get access",
+      "category": "Category",
+      "noCategory": "None (listed under Other)",
+      "icon": "Icon",
+      "defaultIcon": "Default (link)",
+      "beta": "Still being tested (beta)"
+    },
+    "news": {
+      "title": "News",
+      "description": "The newest one someone may see shows at the top of their home page.",
+      "add": "Add news",
+      "none": "No news yet",
+      "more": "Show older",
+      "text": "Text",
+      "date": "Date",
+      "url": "Link",
+      "publish": "Publish",
+      "confirmDelete": "Delete it",
+      "deleted": "Deleted"
+    },
+    "fieldErrors": {
+      "required": "Required.",
+      "invalid": "Not valid.",
+      "too_long": "Too long.",
+      "surrounding_whitespace": "Remove the spaces at the start or end.",
+      "duplicate": "Another one already uses this.",
+      "not_found": "Doesn't exist.",
+      "unknown_field": "Not a known field."
     }
   }
 }

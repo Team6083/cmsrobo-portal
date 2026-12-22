@@ -40,6 +40,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run lint
 
+      # api/openapi.yaml and the Worker's runtime types are generated and committed.
+      - name: Generated files are current
+        if: ${{ !cancelled() }}
+        run: npm run check:generated
+        env:
+          WRANGLER_HIDE_BANNER: "true"
+
+      # Both projects: the SPA in jsdom, the Worker in workerd with a local D1.
       - name: Test
         if: ${{ !cancelled() }}
         run: npm test

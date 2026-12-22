@@ -12,27 +12,12 @@ The build contains no environment-specific values. At start-up the app fetches `
 | `oidc.clientId` | yes | Keycloak client ID of this app (`cmsrobo-portal-web`, see [keycloak.md](keycloak.md)). |
 | `oidc.scope` | yes | Scopes to request, space-separated. |
 | `orgName` | no | The organization's display name, shown in the header, footer and page title. |
-| `services` | no | The home page's links, in order. Default: none. |
-| `services[].url` | yes | The service's address; `http` or `https` only. |
-| `services[].name` | yes | Its name. |
-| `services[].description` | no | One line on what it is for. |
-| `services[].note` | no | Who may use it or how to get access, in small print. |
-| `services[].icon` | no | One of `archive`, `book`, `chart`, `clock`, `folder`, `key`, `link`, `mail`, `message`, `printer`, `scan`, `tag`. Default `link`. |
-| `services[].beta` | no | `true` shows a beta badge. |
-| `services[].category` | no | The `id` of the category it is listed under. Services without one are listed under "Other", after the categories. |
-| `categories` | no | The headings the home page groups services under, in order. A category no service names is not shown. With none in use, the services are listed without headings. Default: none. |
-| `categories[].id` | yes | What services name in `category`; unique. |
-| `categories[].name` | yes | The heading. |
-| `news` | no | Notices for the top of the home page; only the one with the newest `date` is shown. Default: none. |
-| `news[].text` | yes | The notice, one short line. |
-| `news[].date` | yes | When it was posted, as `YYYY-MM-DD`. |
-| `news[].url` | no | Where the notice links to; `http` or `https` only. |
 | `widgets` | no | Boxes above the services, for signed-in users, each showing what waits for the user in one team system. Default: none. |
 | `widgets[].type` | yes | Which system: `procurement-hub`. |
 | `widgets[].api` | yes | The name in `apis` of that system's API. |
 | `widgets[].url` | yes | The system's web app, which the widget links into; `http` or `https` only. |
 
-Text fields (`name`, `description`, `note`, `text`, and `categories[].name`) take a string, or an object keyed by locale (`{"en": "...", "zh-TW": "..."}`); English is the fallback.
+The home page's services, categories and news are not in `config.json`: admins manage them on the portal's Manage page ([content-api.md](content-api.md)). A `config.json` that still has `services`, `categories` or `news` is invalid.
 
 ### Widgets
 
@@ -42,7 +27,7 @@ A widget calls its API from the browser with the signed-in user's access token, 
 | --- | --- | --- |
 | `procurement-hub` | `GET /api/v1/me/tasks` | Drafts, proposals, reviews and returned items; for purchasers and receivers also items to purchase, draft orders, delivery problems, lines to close and deliveries to match. procurement-hub's `CORS_ALLOWED_ORIGINS` must include the portal's origin. |
 
-Nothing about the organization is in the repository: its name, its services and its Keycloak address all come from `config.json`.
+Nothing about the organization is in the repository: its name and its Keycloak address come from `config.json`, its services and news from the content API.
 
 `config.example.json` shows the shape. `apiBaseUrl` is not used; every API goes under `apis`, even when there is only one. In code, read a base URL with `useApiBaseUrl("<name>")` from `src/config.ts`.
 
@@ -60,7 +45,29 @@ The origins of every `apis.<name>.baseUrl` and of `oidc.authority` are added to 
 | `WORKERS_DEV` | no | `false`, `0` or `off` sets `workers_dev: false` in the generated `wrangler.jsonc`, turning off the `*.workers.dev` URL. Default: on. |
 | `PREVIEW_URLS` | no | `false`, `0` or `off` sets `preview_urls: false` in the generated `wrangler.jsonc`, so Previews get no URL. Default: on, also when `WORKERS_DEV` turns the `*.workers.dev` URL off. |
 | `VITE_BASE_PATH` | no | Base path, only when the app is served under a sub-path. Default `/`. |
+| `D1_DATABASE_ID` | on Workers Builds | The production D1 database's id. |
+| `D1_DATABASE_NAME` | no | Its name, for `wrangler d1` commands. Default `cmsrobo-portal`. |
+| `PREVIEW_D1_DATABASE_ID` | on Workers Builds | The Previews' D1 database's id; must differ from `D1_DATABASE_ID`, so a branch never writes to production data. |
+| `PREVIEW_D1_DATABASE_NAME` | no | Its name. Default `cmsrobo-portal-preview`. |
+| `ADMIN_ROLES`, `ALLOWED_ROLES`, `OIDC_CLOCK_SKEW`, `OIDC_GROUPS_CLAIM`, `LOG_LEVEL` | see below | Copied into the Worker's settings. |
+
+### Worker settings
+
+The build writes these into `wrangler.jsonc` as the Worker's `vars`, the same for production and Previews. A Worker missing a required one answers every API request with `500 config_error`.
+
+| Setting | Required | Description |
+| --- | --- | --- |
+| `OIDC_ISSUER` | yes | Set by the build from `oidc.authority`. |
+| `OIDC_AUDIENCE` | yes | Set by the build: `cmsrobo-portal-api` ([keycloak.md](keycloak.md#content-api)). |
+| `ADMIN_ROLES` | yes | Comma-separated roles that may manage content, as `<role>` or `<client-id>:<role>`, e.g. `cmsrobo-portal-api:admin`. A Workers Builds build fails without it. |
+| `ALLOWED_ROLES` | no | Roles needed to count as a member for `signed_in` items. Default: anyone signed in. |
+| `OIDC_CLOCK_SKEW` | no | Clock skew allowed on token times, e.g. `60s`. Default `60s`. |
+| `OIDC_GROUPS_CLAIM` | no | The token claim with the groups. Default `groups`. |
+| `LOG_LEVEL` | no | `debug`, `info`, `warn` or `error`. Default `info`. |
+| `APP_VERSION`, `APP_COMMIT` | yes | Set by the build, sent in `X-App-Version` and `X-App-Commit`. |
+
+In development these come from `.dev.vars` (not committed) and `wrangler.dev.jsonc`.
 
 ## Development
 
-`npm run dev` serves `config.local.json` at `/config.json`. Copy `config.example.json` to start. The file is not committed.
+`npm run dev` serves `config.local.json` at `/config.json`. Copy `config.example.json` to start. The file is not committed. For the content API, run `npm run dev:api` beside it ([content-api.md](content-api.md#development)).
