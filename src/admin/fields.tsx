@@ -199,23 +199,32 @@ export function VisibilityBadge({
   visibility,
   roles,
   groups,
+  suffix: extra,
+  hint,
 }: {
   visibility: string;
   roles: string;
   groups: string;
+  /** Said after the setting, with its brackets, e.g. that it comes from the category. */
+  suffix?: string;
+  /** The tooltip. */
+  hint?: string;
 }) {
   const { t } = useTranslation();
+  const suffix = extra ?? "";
   if (visibility === "public") {
     return (
-      <Badge variant="subtle" colorPalette="gray">
+      <Badge variant="subtle" colorPalette="gray" title={hint}>
         {t("admin.visibility.public")}
+        {suffix}
       </Badge>
     );
   }
   if (visibility === "signed_in") {
     return (
-      <Badge variant="subtle" colorPalette="blue">
+      <Badge variant="subtle" colorPalette="blue" title={hint}>
         {t("admin.visibility.signed_in")}
+        {suffix}
       </Badge>
     );
   }
@@ -224,15 +233,17 @@ export function VisibilityBadge({
     .filter(Boolean);
   if (names.length === 0) {
     return (
-      <Badge variant="subtle" colorPalette="red">
+      <Badge variant="subtle" colorPalette="red" title={hint}>
         {t("admin.visibility.restrictedNone")}
+        {suffix}
       </Badge>
     );
   }
   return (
-    <Badge variant="subtle" colorPalette="orange" title={names.join("\n")}>
+    <Badge variant="subtle" colorPalette="orange" title={[...names, ...(hint ? ["", hint] : [])].join("\n")}>
       {names[0]}
       {names.length > 1 && ` +${names.length - 1}`}
+      {suffix}
     </Badge>
   );
 }

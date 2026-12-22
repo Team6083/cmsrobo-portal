@@ -1,5 +1,6 @@
 import { NewsInputSchema, ServicesDocumentSchema, fieldErrors } from "../content-schema";
 import {
+  effectiveVisibility,
   categoryIdFrom,
   emptyCategory,
   emptyService,
@@ -142,5 +143,27 @@ describe("moving services between categories", () => {
     expect(categoryIdFrom("日常")).toBe("");
     expect(uniqueCategoryId("build", ["build", "build-2"])).toBe("build-3");
     expect(uniqueCategoryId("", [])).toBe("category");
+  });
+});
+
+describe("effectiveVisibility", () => {
+  const v = (visibility: "public" | "signed_in" | "restricted", groups = "") => ({ visibility, roles: "", groups });
+
+  it("takes the narrower of the service and its category", () => {
+    expect(effectiveVisibility(v("public"), undefined)).toEqual({ shown: v("public"), by: "service" });
+    expect(effectiveVisibility(v("public"), v("public"))).toEqual({ shown: v("public"), by: "service" });
+    expect(effectiveVisibility(v("public"), v("signed_in"))).toEqual({ shown: v("signed_in"), by: "category" });
+    expect(effectiveVisibility(v("signed_in"), v("restricted", "/a"))).toEqual({
+      shown: v("restricted", "/a"),
+      by: "category",
+    });
+    expect(effectiveVisibility(v("restricted", "/b"), v("signed_in"))).toEqual({
+      shown: v("restricted", "/b"),
+      by: "service",
+    });
+  });
+
+  it("says when both are restricted, since a viewer needs both", () => {
+    expect(effectiveVisibility(v("restricted", "/b"), v("restricted", "/a")).by).toBe("both");
   });
 });

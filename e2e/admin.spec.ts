@@ -95,6 +95,21 @@ test("an admin adds a service restricted to a group", async ({ page }) => {
   ]);
 });
 
+test("a service shows when its category narrows who may see it", async ({ page }) => {
+  await fakeKeycloak(page);
+  await fakeAdminApi(page);
+  await openManage(page);
+  const wiki = page.getByRole("button", { name: "Drag Wiki to reorder" }).locator("xpath=..");
+  await expect(wiki.getByText("Everyone", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit category Docs" }).click();
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByText("This also limits every service in the category")).toBeVisible();
+  await panel.getByRole("combobox", { name: "Who can see it" }).selectOption("signed_in");
+  await panel.getByRole("button", { name: "Done" }).click();
+  await expect(wiki.getByText("Signed-in members (from category)")).toBeVisible();
+});
+
 test("an admin drags a service out of its category", async ({ page }) => {
   await fakeKeycloak(page);
   const api = await fakeAdminApi(page);

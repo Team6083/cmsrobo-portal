@@ -293,3 +293,25 @@ export function uniqueCategoryId(wanted: string, taken: string[]): string {
     if (!taken.includes(`${base}-${n}`)) return `${base}-${n}`;
   }
 }
+
+const VISIBILITY_RANK: Record<Visibility, number> = { public: 0, signed_in: 1, restricted: 2 };
+
+/**
+ * Who may see a service on the home page, with its category: a viewer needs
+ * both permissions (worker/visibility.ts), so a narrower category wins.
+ * "category": the category's setting is what counts; "both": both are
+ * restricted, and a viewer must be in each audience.
+ */
+export function effectiveVisibility(
+  service: VisibilityForm,
+  category: VisibilityForm | undefined,
+): { shown: VisibilityForm; by: "service" | "category" | "both" } {
+  if (!category) return { shown: service, by: "service" };
+  const own = VISIBILITY_RANK[service.visibility];
+  const parent = VISIBILITY_RANK[category.visibility];
+  if (parent > own) return { shown: category, by: "category" };
+  if (service.visibility === "restricted" && category.visibility === "restricted") {
+    return { shown: service, by: "both" };
+  }
+  return { shown: service, by: "service" };
+}

@@ -60,6 +60,7 @@ import {
 } from "./fields";
 import {
   categoryIdFrom,
+  effectiveVisibility,
   emptyCategory,
   emptyService,
   formPath,
@@ -362,6 +363,7 @@ function ServiceList({
                     groupIndex={groupIndex}
                     group={key}
                     value={serviceValues[serviceIndex]}
+                    category={categoryIndex >= 0 ? categoryValues[categoryIndex] : undefined}
                     onEdit={() => onEditService(serviceIndex)}
                   />
                 ))}
@@ -433,7 +435,7 @@ function CategoryHeader({
       <Text fontWeight="semibold" truncate>
         {name}
       </Text>
-      {value && <VisibilityBadge {...value} />}
+      {value && <VisibilityBadge visibility={value.visibility} roles={value.roles} groups={value.groups} />}
       {invalid && (
         <Badge variant="solid" colorPalette="red">
           {t("admin.needsFix")}
@@ -478,12 +480,31 @@ function hostOf(url: string): string {
   }
 }
 
+/** A service's badge as the home page applies it: its category may narrow it. */
+function EffectiveBadge({ service, category }: { service: ServiceForm; category: CategoryForm | undefined }) {
+  const { t } = useTranslation();
+  const { shown, by } = effectiveVisibility(service, category);
+  // Only the visibility fields: a service's own note would clash with the props.
+  const { visibility, roles, groups } = shown;
+  if (by === "service") return <VisibilityBadge visibility={visibility} roles={roles} groups={groups} />;
+  return (
+    <VisibilityBadge
+      visibility={visibility}
+      roles={roles}
+      groups={groups}
+      suffix={by === "category" ? t("admin.services.byCategory") : t("admin.services.andCategory")}
+      hint={by === "category" ? t("admin.services.byCategoryHint") : t("admin.services.andCategoryHint")}
+    />
+  );
+}
+
 function ServiceRow({
   id,
   index,
   groupIndex,
   group,
   value,
+  category,
   onEdit,
 }: {
   id: string;
@@ -491,6 +512,7 @@ function ServiceRow({
   groupIndex: number;
   group: string;
   value: ServiceForm | undefined;
+  category: CategoryForm | undefined;
   onEdit: () => void;
 }) {
   const { t } = useTranslation();
@@ -558,7 +580,7 @@ function ServiceRow({
           {value?.url ? hostOf(value.url) : t("admin.services.noUrl")}
         </Text>
       </Stack>
-      <Box flexShrink="0">{value && <VisibilityBadge {...value} />}</Box>
+      <Box flexShrink="0">{value && <EffectiveBadge service={value} category={category} />}</Box>
       <IconButton
         size="xs"
         variant="ghost"
@@ -747,6 +769,9 @@ function CategoryDrawer({
     >
       <LocalizedField name={`categories.${index}.name`} label={t("admin.categories.name")} required />
       <VisibilityFields prefix={`categories.${index}.`} />
+      <Text textStyle="sm" color="fg.muted" mt="-2">
+        {t("admin.categories.visibilityHelp")}
+      </Text>
       <Box onInput={() => (idTouched.current = true)}>
         <TextField
           name={`categories.${index}.id`}

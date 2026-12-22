@@ -117,7 +117,8 @@
       "untitled": "New category",
       "empty": "No services yet: drag one here, or add one with +.",
       "remove": "Delete category",
-      "removeHelp": "Deleting a category moves its services to Other; nothing is saved until you press Save."
+      "removeHelp": "Deleting a category moves its services to Other; nothing is saved until you press Save.",
+      "visibilityHelp": "This also limits every service in the category: a viewer needs both the category's and the service's permission."
     },
     "services": {
       "title": "Services",
@@ -142,7 +143,11 @@
       "new": "New service",
       "noUrl": "No address yet",
       "remove": "Delete service",
-      "otherEmpty": "Services with no category are listed here, under Other."
+      "otherEmpty": "Services with no category are listed here, under Other.",
+      "byCategory": " (from category)",
+      "andCategory": " + category",
+      "byCategoryHint": "The category is narrower than the service's own setting, so the category's applies.",
+      "andCategoryHint": "Both the service and its category are restricted: a viewer must be in both audiences."
     },
     "news": {
       "title": "News",
