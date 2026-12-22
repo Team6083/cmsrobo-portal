@@ -44,6 +44,7 @@ function run(env: Record<string, string>) {
       OIDC_AUDIENCE: "",
       ADMIN_ROLES: "",
       ALLOWED_ROLES: "",
+      NEWS_ROLES: "",
       OIDC_CLOCK_SKEW: "",
       OIDC_GROUPS_CLAIM: "",
       LOG_LEVEL: "",
@@ -96,7 +97,7 @@ describe("write-config", () => {
   });
 
   it("gives Previews this build's database and settings, with rate limit counters of their own", () => {
-    const result = run({ ...WORKERS_BUILD, APP_CONFIG: JSON.stringify(config), ALLOWED_ROLES: "member" });
+    const result = run({ ...WORKERS_BUILD, APP_CONFIG: JSON.stringify(config), ALLOWED_ROLES: "member", NEWS_ROLES: "team-portal-api:news" });
     expect(result.status).toBe(0);
     const wrangler = readJsonc("wrangler.jsonc");
     expect(wrangler.d1_databases).toEqual([
@@ -107,6 +108,7 @@ describe("write-config", () => {
     expect(wrangler.vars.OIDC_AUDIENCE).toBe("team-portal-api");
     expect(wrangler.vars.ADMIN_ROLES).toBe("team-portal-api:admin");
     expect(wrangler.vars.ALLOWED_ROLES).toBe("member");
+    expect(wrangler.vars.NEWS_ROLES).toBe("team-portal-api:news");
     // Previews take no settings from production: they need their own copy.
     expect(wrangler.previews.vars).toEqual(wrangler.vars);
 

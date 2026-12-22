@@ -196,7 +196,7 @@ function readWorkerSettings() {
     APP_VERSION: resolveVersion(process.env) ?? "dev",
     APP_COMMIT: commit ?? "unknown",
   };
-  for (const name of ["ALLOWED_ROLES"]) {
+  for (const name of ["NEWS_ROLES", "ALLOWED_ROLES"]) {
     const list = roles(name);
     if (list) vars[name] = list;
   }

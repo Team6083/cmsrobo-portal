@@ -112,15 +112,23 @@ async function requireViewer(ctx: Context): Promise<Viewer> {
   return viewer;
 }
 
-/** An admin; for writes, also counted against the per-user write limit. */
-async function requireAdmin(ctx: Context): Promise<Viewer> {
+/** Someone allowed to; for writes, also counted against the per-user write limit. */
+async function requireRole(ctx: Context, allowed: (viewer: Viewer) => boolean, message: string): Promise<Viewer> {
   const viewer = await requireViewer(ctx);
-  if (!viewer.isAdmin) throw new HttpError(403, "forbidden", "Only admins can manage the home page's content");
+  if (!allowed(viewer)) throw new HttpError(403, "forbidden", message);
   if (ctx.request.method !== "GET" && ctx.request.method !== "HEAD") {
     await enforce(ctx.env.PORTAL_RL_WRITE, viewer.sub);
   }
   return viewer;
 }
+
+/** ADMIN_ROLES: the services and categories. */
+const requireAdmin = (ctx: Context) =>
+  requireRole(ctx, (viewer) => viewer.isAdmin, "Only admins can manage the home page's services");
+
+/** ADMIN_ROLES or NEWS_ROLES: the news. */
+const requireNewsEditor = (ctx: Context) =>
+  requireRole(ctx, (viewer) => viewer.canEditNews, "Only admins and news editors can manage the news");
 
 const cf = (request: Request) => (request as Request & { cf?: { country?: string } }).cf;
 
@@ -154,13 +162,14 @@ const getHomeNews: Handler = async (ctx) => {
 
 const getMe: Handler = async (ctx) => {
   const viewer = await requireViewer(ctx);
-  const known = new Set([...ctx.settings.adminRoles, ...ctx.settings.allowedRoles]);
+  const known = new Set([...ctx.settings.adminRoles, ...ctx.settings.newsRoles, ...ctx.settings.allowedRoles]);
   const me: Me = {
     sub: viewer.sub,
     name: viewer.name,
     email: viewer.email,
     roles: viewer.roles.filter((role) => known.has(role)),
     isAdmin: viewer.isAdmin,
+    canEditNews: viewer.canEditNews,
     allowed: viewer.allowed,
   };
   return json(me, { headers: { "Cache-Control": "private, no-store" } });
@@ -234,7 +243,7 @@ function decodeCursor(raw: string | null): NewsCursor | undefined {
 const adminNews = (item: StoredNews): AdminNews => item;
 
 const adminListNews: Handler = async (ctx) => {
-  await requireAdmin(ctx);
+  await requireNewsEditor(ctx);
   const limit = pageLimit(ctx.url);
   const page = await listNews(ctx.env.DB, limit, decodeCursor(ctx.url.searchParams.get("cursor")));
   return json(
@@ -259,13 +268,13 @@ async function lostRace(ctx: Context): Promise<never> {
 }
 
 const adminGetNews: Handler = async (ctx) => {
-  await requireAdmin(ctx);
+  await requireNewsEditor(ctx);
   const item = await existingNews(ctx);
   return json(adminNews(item), { headers: adminHeaders(item.version) });
 };
 
 const adminCreateNews: Handler = async (ctx) => {
-  const viewer = await requireAdmin(ctx);
+  const viewer = await requireNewsEditor(ctx);
   const input = await readBody(ctx.request, NewsInputSchema);
   const item = await createNews(ctx.env.DB, input, viewer.sub);
   await ctx.deps.cache.delete("news", ctx.url.origin).catch(() => {});
@@ -277,7 +286,7 @@ const adminCreateNews: Handler = async (ctx) => {
 };
 
 const adminPatchNews: Handler = async (ctx) => {
-  const viewer = await requireAdmin(ctx);
+  const viewer = await requireNewsEditor(ctx);
   const expected = requireIfMatch(ctx.request);
   const patch = await readBody(ctx.request, NewsPatchSchema);
   const before = await existingNews(ctx);
@@ -302,7 +311,7 @@ const adminPatchNews: Handler = async (ctx) => {
 };
 
 const adminDeleteNews: Handler = async (ctx) => {
-  const viewer = await requireAdmin(ctx);
+  const viewer = await requireNewsEditor(ctx);
   const expected = requireIfMatch(ctx.request);
   const before = await existingNews(ctx);
   if (before.version !== expected) throw versionConflict(before.version);

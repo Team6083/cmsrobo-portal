@@ -18,6 +18,8 @@ export type Viewer = {
   /** Full group paths, such as /members/mechanical. */
   groups: string[];
   isAdmin: boolean;
+  /** Admins, and NEWS_ROLES. */
+  canEditNews: boolean;
   /** Passes ALLOWED_ROLES (always, when it is unset; always for admins). */
   allowed: boolean;
 };
@@ -197,6 +199,7 @@ export async function verifyAccessToken(token: string, settings: Settings, getKe
     roles,
     groups: tokenGroups(payload, settings.groupsClaim),
     isAdmin,
+    canEditNews: isAdmin || hasAnyRole(roles, settings.newsRoles),
     allowed: isAdmin || settings.allowedRoles.length === 0 || hasAnyRole(roles, settings.allowedRoles),
   };
 }

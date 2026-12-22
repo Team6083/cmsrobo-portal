@@ -560,6 +560,10 @@ components:
           description: The roles this API recognizes that the caller has.
         isAdmin:
           type: boolean
+          description: "Passes ADMIN_ROLES: may manage the services and the news."
+        canEditNews:
+          type: boolean
+          description: "Passes ADMIN_ROLES or NEWS_ROLES: may manage the news."
         allowed:
           type: boolean
           description: Whether the caller passes ALLOWED_ROLES.
@@ -569,6 +573,7 @@ components:
         - email
         - roles
         - isAdmin
+        - canEditNews
         - allowed
       additionalProperties: false
     AdminServices:

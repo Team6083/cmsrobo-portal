@@ -39,6 +39,11 @@ export async function token(claims: JWTPayload = {}, options: { kid?: string; ke
 export const adminToken = (claims: JWTPayload = {}) =>
   token({ resource_access: { [AUDIENCE]: { roles: ["admin"] } }, ...claims });
 
+/** NEWS_ROLE: may manage the news, not the services. */
+export const NEWS_ROLE = `${AUDIENCE}:news`;
+export const newsEditorToken = (claims: JWTPayload = {}) =>
+  token({ resource_access: { [AUDIENCE]: { roles: ["news"] } }, ...claims });
+
 export type Limiter = RateLimit & { calls: { key: string }[]; allow: boolean };
 
 export function limiter(): Limiter {
@@ -90,6 +95,7 @@ export function harness(overrides: Partial<Env> = {}): Harness {
     OIDC_ISSUER: ISSUER,
     OIDC_AUDIENCE: AUDIENCE,
     ADMIN_ROLES: ADMIN_ROLE,
+    NEWS_ROLES: NEWS_ROLE,
     APP_VERSION: "1.2.3",
     APP_COMMIT: "abc1234",
     LOG_LEVEL: "error",

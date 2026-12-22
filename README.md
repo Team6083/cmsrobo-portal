@@ -45,7 +45,8 @@ Set up the Worker once in Cloudflare (Workers & Pages → Create → Import a re
 | Build variable `APP_CONFIG` (secret) | The whole `config.json` ([docs/configuration.md](docs/configuration.md)) |
 | Build variable `D1_DATABASE_ID` | The production D1 database; the Preview build variables name a second one, shared by every Preview ([docs/configuration.md](docs/configuration.md#build-time-environment-variables)) |
 | Build variable `OIDC_AUDIENCE` | The content API's client ID in Keycloak, e.g. `portal-api` ([docs/keycloak.md](docs/keycloak.md#content-api)) |
-| Build variable `ADMIN_ROLES` | Who may manage the home page, e.g. `portal-api:admin` |
+| Build variable `ADMIN_ROLES` | Who may manage the home page (services, categories and news), e.g. `portal-api:admin` |
+| Build variable `NEWS_ROLES` | Optional: who else may manage the news, e.g. `portal-api:news`. Without it, admins only |
 | Build variable `NODE_VERSION` | The major version in `package.json` `engines` |
 | Build variable `WORKERS_DEV` | `false` to turn off the `*.workers.dev` URL once the portal's domain is attached; on when unset |
 | Build variable `PREVIEW_URLS` | `false` to give Previews no URL; on when unset, whatever `WORKERS_DEV` is |

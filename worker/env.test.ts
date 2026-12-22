@@ -57,6 +57,7 @@ describe("readSettings", () => {
       DB: undefined as never,
       OIDC_AUDIENCE: " ",
       OIDC_CLOCK_SKEW: "soon",
+      NEWS_ROLES: "x:y:z",
       ALLOWED_ROLES: "a b",
     });
     expect(result).toEqual({
@@ -64,6 +65,7 @@ describe("readSettings", () => {
         "DB binding is missing",
         "OIDC_AUDIENCE is not set",
         "OIDC_CLOCK_SKEW must be a duration such as 60s or 2m",
+        "NEWS_ROLES has entries that are neither <role> nor <client-id>:<role>: x:y:z",
         "ALLOWED_ROLES has entries that are neither <role> nor <client-id>:<role>: a b",
       ],
     });

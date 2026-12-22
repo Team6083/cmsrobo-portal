@@ -16,6 +16,7 @@ export interface Env {
   OIDC_CLOCK_SKEW?: string;
   OIDC_GROUPS_CLAIM?: string;
   ADMIN_ROLES?: string;
+  NEWS_ROLES?: string;
   ALLOWED_ROLES?: string;
   LOG_LEVEL?: string;
   APP_VERSION?: string;
@@ -31,6 +32,8 @@ export type Settings = {
   clockSkewSeconds: number;
   groupsClaim: string;
   adminRoles: string[];
+  /** Who may manage news besides admins. Empty: admins only. */
+  newsRoles: string[];
   /** Empty: no restriction. */
   allowedRoles: string[];
   logLevel: LogLevel;
@@ -92,9 +95,11 @@ export function readSettings(env: Env): { settings: Settings } | { issues: strin
 
   const adminRoles = parseList(env.ADMIN_ROLES);
   if (adminRoles.length === 0) issues.push("ADMIN_ROLES is not set");
+  const newsRoles = parseList(env.NEWS_ROLES);
   const allowedRoles = parseList(env.ALLOWED_ROLES);
   for (const [name, roles] of [
     ["ADMIN_ROLES", adminRoles],
+    ["NEWS_ROLES", newsRoles],
     ["ALLOWED_ROLES", allowedRoles],
   ] as const) {
     const bad = roles.filter((role) => !ROLE.test(role));
@@ -112,6 +117,7 @@ export function readSettings(env: Env): { settings: Settings } | { issues: strin
       clockSkewSeconds: clockSkewSeconds!,
       groupsClaim: setting(env.OIDC_GROUPS_CLAIM) ?? "groups",
       adminRoles,
+      newsRoles,
       allowedRoles,
       logLevel,
       version: setting(env.APP_VERSION) ?? "dev",

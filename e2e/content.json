@@ -17,5 +17,5 @@
     ]
   },
   "news": { "items": [] },
-  "me": { "sub": "e2e", "name": null, "email": null, "roles": [], "isAdmin": false, "allowed": true }
+  "me": { "sub": "e2e", "name": null, "email": null, "roles": [], "isAdmin": false, "canEditNews": false, "allowed": true }
 }

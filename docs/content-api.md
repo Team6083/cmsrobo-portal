@@ -26,7 +26,7 @@ Every category, service and news item has a `visibility`:
 | `signed_in` | Anyone signed in who passes `ALLOWED_ROLES`. |
 | `restricted` | Anyone who passes `ALLOWED_ROLES` and has one of `audience.roles` or is in one of `audience.groups` (a group counts its subgroups' members). |
 
-Admins (`ADMIN_ROLES`) see everything. A service shows only to someone who may see both it and its category; a category with no service someone may see is hidden from them. The Worker filters before answering, so what someone may not see never reaches their browser, nor do the rules themselves. Hiding a link is not access control: the service itself still has to check who comes in.
+Admins (`ADMIN_ROLES`) see everything. Who may manage what: admins the services and categories (`/admin`) and the news; `NEWS_ROLES` only the news (`/news`). A service shows only to someone who may see both it and its category; a category with no service someone may see is hidden from them. The Worker filters before answering, so what someone may not see never reaches their browser, nor do the rules themselves. Hiding a link is not access control: the service itself still has to check who comes in.
 
 Roles are written `<role>` (realm role) or `<client-id>:<role>`; groups by full path, `/members/mechanical`. Prefer groups: a realm role reaches the portal's token only once it is assigned to the portal client's dedicated scope ([keycloak.md](keycloak.md)), so a restricted item naming an unassigned role is seen by admins alone.
 

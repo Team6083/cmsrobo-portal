@@ -251,7 +251,8 @@ export const MeSchema = z.object({
   name: z.string().nullable(),
   email: z.string().nullable(),
   roles: z.array(z.string()).meta({ description: "The roles this API recognizes that the caller has." }),
-  isAdmin: z.boolean(),
+  isAdmin: z.boolean().meta({ description: "Passes ADMIN_ROLES: may manage the services and the news." }),
+  canEditNews: z.boolean().meta({ description: "Passes ADMIN_ROLES or NEWS_ROLES: may manage the news." }),
   allowed: z.boolean().meta({ description: "Whether the caller passes ALLOWED_ROLES." }),
 });
 export type Me = z.infer<typeof MeSchema>;

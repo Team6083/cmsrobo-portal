@@ -90,7 +90,7 @@ export function NewsEditor() {
   return (
     <Stack gap="3">
       <TitleBar
-        level={2}
+        level={1}
         title={t("admin.news.title")}
         description={t("admin.news.description")}
         end={

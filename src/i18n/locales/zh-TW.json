@@ -58,19 +58,16 @@
     }
   },
   "nav": {
-    "admin": "管理"
+    "admin": "管理",
+    "news": "公告"
   },
   "admin": {
     "title": "管理首頁",
-    "description": "首頁上的服務和公告，以及各自誰看得到。",
-    "tabs": {
-      "services": "服務",
-      "news": "公告"
-    },
+    "description": "首頁上的服務和分類，以及各自誰看得到。",
     "signInTitle": "登入後才能管理首頁",
-    "signInDescription": "只有管理員可以修改首頁的服務和公告。",
+    "signInDescription": "只有管理員可以修改首頁的服務。",
     "signIn": "登入",
-    "noAccess": "只有管理員可以管理首頁。如果你應該要有權限，請聯絡資訊組。",
+    "noAccess": "只有管理員可以管理首頁的服務。如果你應該要有權限，請聯絡資訊組。",
     "switchAccount": "換一個帳號登入",
     "loadFailed": "無法載入。",
     "save": "儲存",
@@ -167,7 +164,9 @@
       "new": "新增公告",
       "editTitle": "編輯公告",
       "edit": "編輯「{{text}}」",
-      "remove": "刪除"
+      "remove": "刪除",
+      "signInDescription": "只有公告編輯和管理員可以發公告。",
+      "noAccess": "只有公告編輯和管理員可以管理公告。如果你應該要有權限，請聯絡資訊組。"
     },
     "fieldErrors": {
       "required": "必填。",

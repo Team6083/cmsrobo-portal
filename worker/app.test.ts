@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminNews, ServicesDocument } from "../src/content-schema";
 import {
   adminToken,
+  newsEditorToken,
+  NEWS_ROLE,
   bearer,
   harness,
   jsonInit,
@@ -333,8 +335,14 @@ describe("GET /api/v1/me", () => {
       email: "ada@example.test",
       roles: ["cmsrobo-portal-api:admin"],
       isAdmin: true,
+      canEditNews: true,
       allowed: true,
     });
+  });
+
+  it("says a news editor may manage the news, not the services", async () => {
+    const response = await h.call("/api/v1/me", { headers: bearer(await newsEditorToken()) });
+    expect(await response.json()).toMatchObject({ roles: [NEWS_ROLE], isAdmin: false, canEditNews: true });
   });
 });
 
@@ -462,6 +470,27 @@ describe("managing services", () => {
 
 describe("managing news", () => {
   const admin = async (extra: Record<string, string> = {}) => ({ ...bearer(await adminToken()), ...extra });
+
+  it("lets a news editor (NEWS_ROLES) manage the news, but not the services", async () => {
+    const editor = bearer(await newsEditorToken());
+    const created = await h.call("/api/v1/admin/news", jsonInit("POST", { text: "Hi", date: "2026-12-21" }, editor));
+    expect(created.status).toBe(201);
+    const item = (await created.json()) as AdminNews;
+    expect((await h.call("/api/v1/admin/news", { headers: editor })).status).toBe(200);
+    const patched = await h.call(
+      `/api/v1/admin/news/${item.id}`,
+      jsonInit("PATCH", { text: "Hello" }, { ...editor, "If-Match": '"1"' }),
+    );
+    expect(patched.status).toBe(200);
+    expect((await h.call("/api/v1/admin/services", { headers: editor })).status).toBe(403);
+  });
+
+  it("refuses someone with neither role, and a news role when NEWS_ROLES isn't set", async () => {
+    const member = bearer(await token());
+    expect((await h.call("/api/v1/admin/news", { headers: member })).status).toBe(403);
+    const adminsOnly = harness({ NEWS_ROLES: undefined });
+    expect((await adminsOnly.call("/api/v1/admin/news", { headers: bearer(await newsEditorToken()) })).status).toBe(403);
+  });
 
   it("creates an item: 201 with Location and ETag", async () => {
     const response = await h.call(

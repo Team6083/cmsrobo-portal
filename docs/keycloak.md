@@ -58,6 +58,8 @@ The portal's own API checks the portal's access token. It needs a client to be t
 
 Assign `portal-api` → `admin` to the portal's dedicated scope (*Scope → Assign role*) and to the admins, through a group. `ADMIN_ROLES` is then `<client ID>:admin`, e.g. `portal-api:admin` ([configuration.md](configuration.md#worker-settings)).
 
+For people who post news but shouldn't change the services, add a `news` role to `portal-api` the same way, assign it through a group, and set `NEWS_ROLES` to `portal-api:news`. They get a News link to `/news`; admins get both pages.
+
 A realm role named in an item's `audience.roles` also has to be assigned to the dedicated scope, or it never reaches the token and the item shows to admins only. Groups need no assignment.
 
 The Worker fetches the realm's keys (JWKS) when it first checks a token, again after 10 minutes, and when it meets a key it doesn't know, but never twice within a minute. Workers run in many isolates, each with its own copy, so Keycloak sees that once a minute per isolate, not once in all. When it cannot get keys, the API answers `503 upstream_unavailable`, not `401`, so the portal doesn't sign the user out.

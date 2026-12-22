@@ -58,19 +58,16 @@
     }
   },
   "nav": {
-    "admin": "Manage"
+    "admin": "Manage",
+    "news": "News"
   },
   "admin": {
     "title": "Manage the home page",
-    "description": "The services and news everyone sees on the home page, and who may see each.",
-    "tabs": {
-      "services": "Services",
-      "news": "News"
-    },
+    "description": "The home page's services and categories, and who may see each.",
     "signInTitle": "Sign in to manage the home page",
-    "signInDescription": "Only admins can change the home page's services and news.",
+    "signInDescription": "Only admins can change the home page's services.",
     "signIn": "Sign in",
-    "noAccess": "Only admins can manage the home page. If you should be one, contact the IT team.",
+    "noAccess": "Only admins can manage the home page's services. If you should have access, ask the IT team.",
     "switchAccount": "Sign in as someone else",
     "loadFailed": "Couldn't load this.",
     "save": "Save",
@@ -167,7 +164,9 @@
       "new": "New news",
       "editTitle": "Edit news",
       "edit": "Edit {{text}}",
-      "remove": "Delete"
+      "remove": "Delete",
+      "signInDescription": "Only news editors and admins can post news.",
+      "noAccess": "Only news editors and admins can manage the news. If you should have access, ask the IT team."
     },
     "fieldErrors": {
       "required": "Required.",

@@ -10,7 +10,7 @@ failOnCspViolations();
 const ME = { sub: "user-1", name: "Ada Lovelace", email: null, roles: [], allowed: true };
 
 /** The admin endpoints, with services kept in memory and versioned like the Worker does. */
-async function fakeAdminApi(page: Page, { isAdmin = true } = {}) {
+async function fakeAdminApi(page: Page, { isAdmin = true, canEditNews }: { isAdmin?: boolean; canEditNews?: boolean } = {}) {
   const state = {
     version: 4,
     doc: {
@@ -19,7 +19,7 @@ async function fakeAdminApi(page: Page, { isAdmin = true } = {}) {
     },
     saved: [] as { ifMatch: string | undefined; body: unknown }[],
   };
-  await page.route("**/api/v1/me", (route) => route.fulfill({ json: { ...ME, isAdmin } }));
+  await page.route("**/api/v1/me", (route) => route.fulfill({ json: { ...ME, isAdmin, canEditNews: canEditNews ?? isAdmin } }));
   await page.route("**/api/v1/admin/services", async (route) => {
     const request = route.request();
     if (request.method() === "PUT") {
@@ -232,9 +232,27 @@ test("someone who isn't an admin gets no link and no editor", async ({ page }) =
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("link", { name: "Open Wiki" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Manage" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "News" })).toHaveCount(0);
 
   await page.goto("/admin");
-  await expect(page.getByText("Only admins can manage the home page.", { exact: false })).toBeVisible({
+  await expect(page.getByText("Only admins can manage the home page's services.", { exact: false })).toBeVisible({
+    timeout: 15_000,
+  });
+});
+
+test("a news editor gets the news page and not the services", async ({ page }) => {
+  await fakeKeycloak(page);
+  await fakeAdminApi(page, { isAdmin: false, canEditNews: true });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("link", { name: "Manage" })).toHaveCount(0);
+  await page.getByRole("link", { name: "News" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "News" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add news" })).toBeVisible();
+
+  await page.goto("/admin");
+  await expect(page.getByText("Only admins can manage the home page's services.", { exact: false })).toBeVisible({
     timeout: 15_000,
   });
 });
