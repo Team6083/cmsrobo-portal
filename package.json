@@ -10,7 +10,7 @@
     "dev:api": "node scripts/dev-wrangler.mjs && wrangler d1 migrations apply DB --local -c wrangler.dev.jsonc && wrangler dev -c wrangler.dev.jsonc --port 8787",
     "db:seed": "node scripts/import-content.ts old-config.local.json > .wrangler/import.sql && wrangler d1 execute DB --local -c wrangler.dev.jsonc --file .wrangler/import.sql",
     "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
-    "deploy:preview": "wrangler d1 migrations apply DB --remote && wrangler preview",
+    "deploy:preview": "node scripts/check-preview-d1.mjs && wrangler d1 migrations apply DB --remote && wrangler preview",
     "typecheck": "react-router typegen && tsc && tsc -p worker",
     "types:worker": "wrangler types --include-env=false -c wrangler.example.toml worker/worker-configuration.d.ts",
     "openapi": "node scripts/openapi.ts",
