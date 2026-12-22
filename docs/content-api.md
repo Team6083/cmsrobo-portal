@@ -26,6 +26,8 @@ Every category, service and news item has a `visibility`:
 | `signed_in` | Anyone signed in who passes `ALLOWED_ROLES`. |
 | `restricted` | Anyone who passes `ALLOWED_ROLES` and has one of `audience.roles` or is in one of `audience.groups` (a group counts its subgroups' members). |
 
+A service whose setting is public follows its category ("Same as its category" on the Manage page). Taken out of the category (moved to Other, or the category deleted), it takes the category's setting instead of turning public; when both were restricted it keeps its own audience.
+
 Admins (`ADMIN_ROLES`) see everything. Who may manage what: admins the services and categories (`/admin`) and the news; `NEWS_ROLES` only the news (`/news`). A service shows only to someone who may see both it and its category; a category with no service someone may see is hidden from them. The Worker filters before answering, so what someone may not see never reaches their browser, nor do the rules themselves. Hiding a link is not access control: the service itself still has to check who comes in.
 
 Roles are written `<role>` (realm role) or `<client-id>:<role>`; groups by full path, `/members/mechanical`. Prefer groups: a realm role reaches the portal's token only once it is assigned to the portal client's dedicated scope ([keycloak.md](keycloak.md)), so a restricted item naming an unassigned role is seen by admins alone.
@@ -86,12 +88,12 @@ To start from an existing deployment's content, save its old `config.json` (with
 
 ## Importing and exporting JSON
 
-The Manage page's services tab has **Export JSON** and **Import JSON**. The file holds `categories`, `services` and `news`, the same fields an old `config.json` had, with `visibility` and `audience` on each item; an export leaves out the news's ids, versions and times.
+The Manage page (`/admin`, admins only) has **Export JSON** and **Import JSON**; news editors (`NEWS_ROLES`) don't get them. The file holds `categories`, `services` and `news`, the same fields an old `config.json` had, with `visibility` and `audience` on each item; an export leaves out the news's ids, versions and times.
 
 Importing checks every item with the API's own rules (`src/admin/transfer.ts`, shared with `scripts/import-content.ts`) and lists every problem, with where it is, before anything changes. Then:
 
-- The file's categories and services replace the editor's as unsaved changes: look them over and press Save, or discard them. A file without either leaves them alone.
-- Its news is added at once, skipping items already there with the same date and text.
+- The file's categories and services replace the editor's as unsaved changes, unsaved edits already there included (the dialog says so): look them over and press Save, or discard them. A file without either leaves them alone.
+- Its news is added at once, skipping items already there with the same date and text. Each item is one write, and a person may write 10 times a minute: past 10 items the import waits a minute and goes on by itself.
 
 An old `config.json` imports as it is: its other fields are ignored and every item without a `visibility` is public.
 

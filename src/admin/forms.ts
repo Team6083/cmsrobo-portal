@@ -254,13 +254,15 @@ export function groupedIndexes(services: ServiceForm[], keys: string[]): Map<str
 /**
  * The services after moving one, given by its group and position there, to a
  * position in a group (its end without one). The list comes back in group
- * order, and the moved service takes its new group's category.
+ * order, and the moved service takes its new group's category; moved out to
+ * Other, it keeps who may see it (withoutCategory).
  */
 export function moveService(
   services: ServiceForm[],
   keys: string[],
   from: { group: string; index: number },
   to: { group: string; index?: number },
+  categories: CategoryForm[] = [],
 ): ServiceForm[] {
   const groups = groupedIndexes(services, keys);
   const source = groups.get(from.group);
@@ -268,10 +270,14 @@ export function moveService(
   if (!source || !target || from.index < 0 || from.index >= source.length) return services;
   const [moved] = source.splice(from.index, 1);
   target.splice(Math.min(to.index ?? target.length, target.length), 0, moved);
+  const place = (service: ServiceForm, key: string): ServiceForm => {
+    if (key !== NO_CATEGORY) return { ...service, category: key };
+    // Out to Other: keep who may see it rather than turning public.
+    const left = categories.find((category) => category.id.trim() === from.group);
+    return withoutCategory(service, left);
+  };
   return keys.flatMap((key) =>
-    groups.get(key)!.map((index) =>
-      index === moved ? { ...services[index], category: key === NO_CATEGORY ? "" : key } : services[index],
-    ),
+    groups.get(key)!.map((index) => (index === moved && key !== from.group ? place(services[index], key) : services[index])),
   );
 }
 
@@ -315,4 +321,24 @@ export function effectiveVisibility(
     return { shown: service, by: "both" };
   }
   return { shown: service, by: "service" };
+}
+
+/**
+ * A service taken out of its category, keeping who may see it: one that
+ * followed a narrower category takes that category's setting, so it doesn't
+ * turn public. When both were restricted it keeps its own audience.
+ */
+export function withoutCategory(service: ServiceForm, category: CategoryForm | undefined): ServiceForm {
+  const left = { ...service, category: "" };
+  const { shown, by } = effectiveVisibility(service, category);
+  if (by !== "category") return left;
+  return { ...left, visibility: shown.visibility, roles: shown.roles, groups: shown.groups };
+}
+
+/** Why a category ID can't be used, if it can't: blank, or another category's. */
+export function categoryIdProblem(id: string, others: string[]): "required" | "duplicate" | undefined {
+  const trimmed = id.trim();
+  if (!trimmed) return "required";
+  if (others.some((other) => other.trim() === trimmed)) return "duplicate";
+  return undefined;
 }

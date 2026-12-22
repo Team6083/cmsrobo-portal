@@ -1,6 +1,9 @@
 import { NewsInputSchema, ServicesDocumentSchema, fieldErrors } from "../content-schema";
 import {
+  categoryIdProblem,
   effectiveVisibility,
+  withoutCategory,
+  type CategoryForm,
   categoryIdFrom,
   emptyCategory,
   emptyService,
@@ -166,5 +169,47 @@ describe("effectiveVisibility", () => {
 
   it("says when both are restricted, since a viewer needs both", () => {
     expect(effectiveVisibility(v("restricted", "/b"), v("restricted", "/a")).by).toBe("both");
+  });
+});
+
+describe("leaving a category", () => {
+  const service = (over: Partial<ServiceForm> = {}): ServiceForm => ({
+    ...emptyService(),
+    url: "https://a.test/",
+    name: { en: "A", zh: "" },
+    category: "mech",
+    ...over,
+  });
+  const mech: CategoryForm = { ...emptyCategory(), id: "mech", visibility: "restricted", groups: "/members/mechanical" };
+
+  it("keeps a following service as narrow as its category was", () => {
+    expect(withoutCategory(service(), mech)).toMatchObject({
+      category: "",
+      visibility: "restricted",
+      groups: "/members/mechanical",
+    });
+    expect(withoutCategory(service({ visibility: "signed_in" }), mech).visibility).toBe("restricted");
+  });
+
+  it("keeps a service's own setting when it was as narrow, or the category public", () => {
+    const own = service({ visibility: "restricted", groups: "/members/x" });
+    expect(withoutCategory(own, mech)).toMatchObject({ visibility: "restricted", groups: "/members/x" });
+    expect(withoutCategory(service(), { ...mech, visibility: "public", groups: "" }).visibility).toBe("public");
+  });
+
+  it("does the same when dragged out to Other, and not when moved between categories", () => {
+    const docs: CategoryForm = { ...emptyCategory(), id: "docs" };
+    const list = [service()];
+    const keys = groupKeys([mech, docs]);
+    const out = moveService(list, keys, { group: "mech", index: 0 }, { group: NO_CATEGORY }, [mech, docs]);
+    expect(out[0]).toMatchObject({ category: "", visibility: "restricted", groups: "/members/mechanical" });
+    const moved = moveService(list, keys, { group: "mech", index: 0 }, { group: "docs" }, [mech, docs]);
+    expect(moved[0]).toMatchObject({ category: "docs", visibility: "public" });
+  });
+
+  it("refuses a blank or taken category ID", () => {
+    expect(categoryIdProblem(" ", ["a"])).toBe("required");
+    expect(categoryIdProblem("a ", [" a"])).toBe("duplicate");
+    expect(categoryIdProblem("b", ["a"])).toBeUndefined();
   });
 });

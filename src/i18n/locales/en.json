@@ -115,7 +115,9 @@
       "empty": "No services yet: drag one here, or add one with +.",
       "remove": "Delete category",
       "removeHelp": "Deleting a category moves its services to Other; nothing is saved until you press Save.",
-      "visibilityHelp": "This also limits every service in the category: a viewer needs both the category's and the service's permission."
+      "visibilityHelp": "This also limits every service in the category: a viewer needs both the category's and the service's permission.",
+      "idRequired": "A category needs an ID.",
+      "idTaken": "Another category has this ID."
     },
     "services": {
       "title": "Services",
@@ -202,7 +204,10 @@
       "loaded": "File loaded: look it over, then press Save.",
       "newsAdded_one": "Added {{count}} news item",
       "newsAdded_other": "Added {{count}} news items",
-      "newsFailed": "Stopped after adding {{count}} news items"
+      "newsFailed": "Stopped after adding {{count}} news items",
+      "replacesUnsaved": "This replaces the changes you haven't saved yet.",
+      "adding": "Adding news: {{done}} of {{total}}…",
+      "waiting": "Added {{done}} of {{total}}. The API takes 10 changes a minute: going on in a minute…"
     }
   }
 }

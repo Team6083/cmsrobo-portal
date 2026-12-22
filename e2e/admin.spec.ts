@@ -207,6 +207,90 @@ test("a file that doesn't pass the checks says where, and imports nothing", asyn
   expect(api.saved).toHaveLength(0);
 });
 
+test("deleting a restricted category keeps its services restricted", async ({ page }) => {
+  await fakeKeycloak(page);
+  const api = await fakeAdminApi(page);
+  api.doc.categories[0] = { id: "docs", name: "Docs", visibility: "restricted", audience: { groups: ["/members"] } } as never;
+  await openManage(page);
+
+  await page.getByRole("button", { name: "Edit category Docs" }).click();
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("button", { name: "Delete category" }).click();
+  await panel.getByRole("button", { name: "Click again to delete" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved", { exact: true }).first()).toBeVisible();
+  expect(api.saved.at(-1)?.body).toEqual({
+    categories: [],
+    services: [
+      {
+        url: "https://wiki.example.test/",
+        name: "Wiki",
+        beta: false,
+        visibility: "restricted",
+        audience: { groups: ["/members"] },
+      },
+    ],
+  });
+});
+
+test("a category can't be left without an ID or with another's", async ({ page }) => {
+  await fakeKeycloak(page);
+  await fakeAdminApi(page);
+  await openManage(page);
+
+  await page.getByRole("button", { name: "Add category" }).click();
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("textbox", { name: "Heading · English" }).fill("More");
+  await panel.getByRole("textbox", { name: "ID" }).fill("docs");
+  await panel.getByRole("button", { name: "Done" }).click();
+  await expect(panel.getByText("Another category has this ID.")).toBeVisible();
+  await panel.getByRole("textbox", { name: "ID" }).fill("");
+  await panel.getByRole("button", { name: "Done" }).click();
+  await expect(panel.getByText("A category needs an ID.")).toBeVisible();
+  await panel.getByRole("textbox", { name: "ID" }).fill("more");
+  await panel.getByRole("button", { name: "Done" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit category More" })).toBeVisible();
+});
+
+test("a news import past the write limit waits and goes on", async ({ page }) => {
+  await page.clock.install();
+  await fakeKeycloak(page);
+  await fakeAdminApi(page);
+  const created: unknown[] = [];
+  let refused = false;
+  await page.route("**/api/v1/admin/news", (route) => {
+    // The 11th write in a minute is refused once, as the Worker would.
+    if (created.length === 10 && !refused) {
+      refused = true;
+      return route.fulfill({
+        status: 429,
+        headers: { "Retry-After": "60" },
+        json: { error: { code: "rate_limited", message: "Too many requests" } },
+      });
+    }
+    created.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: 201,
+      json: { id: created.length, version: 1, createdAt: "x", updatedAt: "x", ...route.request().postDataJSON() },
+    });
+  });
+  await openManage(page);
+
+  const news = Array.from({ length: 12 }, (_, i) => ({ text: `Item ${i + 1}`, date: "2026-12-01" }));
+  await page.getByLabel("Import JSON").setInputFiles({
+    name: "news.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ news })),
+  });
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Import" }).click();
+  await expect(dialog.getByText("Added 10 of 12. The API takes 10 changes a minute")).toBeVisible();
+  await page.clock.runFor(61_000);
+  await expect(page.getByText("Added 12 news items")).toBeVisible();
+  expect(created).toHaveLength(12);
+});
+
 test("a save that lost to someone else's reloads the latest version", async ({ page }) => {
   await fakeKeycloak(page);
   const api = await fakeAdminApi(page);

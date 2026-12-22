@@ -115,7 +115,9 @@
       "empty": "還沒有服務：把服務拖到這裡，或按 + 新增。",
       "remove": "刪除分類",
       "removeHelp": "刪除分類後，底下的服務會移到「其他」；按「儲存」前都不會生效。",
-      "visibilityHelp": "這也會限制分類底下的每個服務：訪客要同時符合分類和服務的設定才看得到。"
+      "visibilityHelp": "這也會限制分類底下的每個服務：訪客要同時符合分類和服務的設定才看得到。",
+      "idRequired": "分類需要 ID。",
+      "idTaken": "已經有分類用了這個 ID。"
     },
     "services": {
       "title": "服務",
@@ -202,7 +204,10 @@
       "loaded": "已載入檔案，看過後按「儲存」。",
       "newsAdded_one": "已新增 {{count}} 則公告",
       "newsAdded_other": "已新增 {{count}} 則公告",
-      "newsFailed": "新增了 {{count}} 則公告後停止"
+      "newsFailed": "新增了 {{count}} 則公告後停止",
+      "replacesUnsaved": "這會取代畫面上還沒儲存的修改。",
+      "adding": "正在新增公告：{{done}} / {{total}}…",
+      "waiting": "已新增 {{done}} / {{total}} 則。API 每分鐘最多接受 10 次修改，一分鐘後會自動繼續…"
     }
   }
 }

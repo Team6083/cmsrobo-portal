@@ -12,7 +12,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import { DragDropProvider, useDroppable } from "@dnd-kit/react";
+import { DragDropProvider, useDragOperation, useDroppable } from "@dnd-kit/react";
 import { OptimisticSortingPlugin } from "@dnd-kit/dom/sortable";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { isApiError, toaster, useApiErrorMessage } from "@team6083/ui";
@@ -60,6 +60,7 @@ import {
 } from "./fields";
 import {
   categoryIdFrom,
+  categoryIdProblem,
   effectiveVisibility,
   emptyCategory,
   emptyService,
@@ -72,6 +73,7 @@ import {
   servicesFromForm,
   servicesToForm,
   uniqueCategoryId,
+  withoutCategory,
   type CategoryForm,
   type ServiceForm,
   type ServicesForm,
@@ -155,6 +157,8 @@ function ServicesFormView({ current }: { current: Versioned<AdminServices> }) {
   const save = useMutation({
     mutationFn: (doc: ServicesDocument) => adminApi.saveServices(tokens, doc, current.etag),
     onSuccess: (saved) => {
+      // Saving nothing new keeps the version, and so this form: start it over.
+      form.reset(servicesToForm(saved.data));
       queryClient.setQueryData(QUERY_KEY, saved);
       contentChanged();
       void queryClient.invalidateQueries({ queryKey: ["content"] });
@@ -196,6 +200,7 @@ function ServicesFormView({ current }: { current: Versioned<AdminServices> }) {
             <HStack gap="2" wrap="wrap">
               <ContentTransfer
                 saved={current.data}
+                hasUnsaved={isDirty}
                 onImportServices={(doc) => {
                   setEditing(null);
                   // Unsaved changes against the saved version: Save or discard them.
@@ -273,6 +278,14 @@ function ServicesFormView({ current }: { current: Versioned<AdminServices> }) {
           onClose={() => setEditing(null)}
           onRemove={() => {
             setEditing(null);
+            const removed = form.getValues(`categories.${editing.index}`);
+            const id = (editing.originalId || removed?.id || "").trim();
+            // Its services move to Other, keeping who may see them.
+            form.getValues("services").forEach((service, i) => {
+              if (id && service.category.trim() === id) {
+                form.setValue(`services.${i}`, withoutCategory(service, removed), { shouldDirty: true });
+              }
+            });
             categories.remove(editing.index);
           }}
         />
@@ -310,7 +323,7 @@ function ServiceList({
   const drop = (from: { group: string; index: number }, to: { group: string; index?: number }) => {
     const current = getValues("services");
     const currentKeys = groupKeys(getValues("categories"));
-    services.replace(moveService(current, currentKeys, from, to));
+    services.replace(moveService(current, currentKeys, from, to, getValues("categories")));
   };
 
   return (
@@ -526,6 +539,8 @@ function ServiceRow({
     accept: "service",
     plugins: (defaults) => defaults.filter((plugin) => plugin !== OptimisticSortingPlugin),
   });
+  const { source } = useDragOperation();
+  const below = !!source && isSortable(source) && String(source.group) === group && source.index < groupIndex;
   const invalid = !!get(formState.errors, `services.${index}`);
   const name = display(value?.name) || t("admin.services.untitled");
   return (
@@ -540,8 +555,13 @@ function ServiceRow({
       borderColor={invalid ? "border.error" : "transparent"}
       shadow="xs"
       opacity={isDragging ? 0.6 : 1}
-      // Where the dragged service will go: in this row's place.
-      boxShadow={isDropTarget && !isDragging ? "0 -3px 0 0 var(--chakra-colors-brand-solid)" : undefined}
+      // Where the dragged service will go: in this row's place, so above it,
+      // or below it when it comes from higher up in the same group.
+      boxShadow={
+        isDropTarget && !isDragging
+          ? `0 ${below ? "" : "-"}3px 0 0 var(--chakra-colors-brand-solid)`
+          : undefined
+      }
       cursor="pointer"
       _hover={{ borderColor: invalid ? "border.error" : "border.emphasized" }}
       onClick={onEdit}
@@ -626,7 +646,7 @@ function ServiceDrawer({
   onRemove: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const { control, getValues } = useFormContext<ServicesForm>();
+  const { control, getValues, setValue } = useFormContext<ServicesForm>();
   const categories = useWatch({ control, name: "categories" }) ?? [];
   const categoryId = (useWatch({ control, name: `services.${index}.category` }) ?? "").trim();
   const category = categoryId ? categories.find((item) => item.id.trim() === categoryId) : undefined;
@@ -645,12 +665,19 @@ function ServiceDrawer({
     ...SERVICE_ICONS.map((icon) => ({ value: icon, label: icon })),
   ];
 
+  const openedIn = useRef(getValues(`services.${index}.category`)?.trim() ?? "");
+
   // A new service left empty goes away again.
   const close = () => {
     const service = getValues(`services.${index}`);
     if (isNew && service && !service.url.trim() && !service.name.en.trim() && !service.name.zh.trim()) {
       onRemove();
       return;
+    }
+    // Taken out of its category: keep who may see it rather than turning public.
+    if (service && openedIn.current && !service.category.trim()) {
+      const left = getValues("categories").find((category) => category.id.trim() === openedIn.current);
+      setValue(`services.${index}`, withoutCategory(service, left), { shouldDirty: true });
     }
     onClose();
   };
@@ -719,7 +746,7 @@ function CategoryDrawer({
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
-  const { control, getValues, setValue, getFieldState } = useFormContext<ServicesForm>();
+  const { control, getValues, setValue, getFieldState, setError, clearErrors } = useFormContext<ServicesForm>();
   const english = useWatch({ control, name: `categories.${index}.name.en` });
   const idTouched = useRef(false);
 
@@ -733,7 +760,7 @@ function CategoryDrawer({
     setValue(`categories.${index}.id`, id);
   }, [english, isNew, index, getValues, setValue, getFieldState]);
 
-  /** Services follow their category when its ID changes, and lose it when it goes. */
+  /** Services follow their category when its ID changes. */
   const moveServices = (from: string, to: string) => {
     if (!from || from === to) return;
     getValues("services").forEach((service, i) => {
@@ -749,6 +776,20 @@ function CategoryDrawer({
       onRemove();
       return;
     }
+    // A blank or taken ID would hide the category from the list: fix it here.
+    const others = getValues("categories")
+      .filter((_, i) => i !== index)
+      .map((other) => other.id);
+    const problem = categoryIdProblem(category?.id ?? "", others);
+    if (problem) {
+      setError(`categories.${index}.id`, {
+        // Not a known field error type, so the message below shows as it is.
+        type: "manual",
+        message: problem === "required" ? t("admin.categories.idRequired") : t("admin.categories.idTaken"),
+      });
+      return;
+    }
+    clearErrors(`categories.${index}.id`);
     moveServices(originalId, category?.id.trim() ?? "");
     onClose();
   };
@@ -761,10 +802,7 @@ function CategoryDrawer({
       footer={
         <>
           <RemoveButton
-            onRemove={() => {
-              moveServices(originalId || getValues(`categories.${index}.id`).trim(), "");
-              onRemove();
-            }}
+            onRemove={onRemove}
             label={t("admin.categories.remove")}
           />
           <Button colorPalette="brand" onClick={close}>

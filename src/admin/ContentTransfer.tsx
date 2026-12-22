@@ -1,5 +1,5 @@
 import { Alert, Button, Checkbox, CloseButton, Dialog, List, Portal, Stack, Text } from "@chakra-ui/react";
-import { toaster, useApiErrorMessage } from "@team6083/ui";
+import { isApiError, toaster, useApiErrorMessage } from "@team6083/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,14 +25,25 @@ async function allNews(tokens: TokenSource): Promise<AdminNews[]> {
 type Pending = { content: ContentImport; news: NewsInput[]; skipped: number };
 
 /**
+ * The API lets each person write 10 times a minute and says to retry after
+ * 60 seconds (worker/rate-limit.ts); an import waits that out between items.
+ */
+export const RATE_LIMIT_WAIT_MS = 61_000;
+const MAX_WAITS = 10;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
  * Export the saved content as JSON, and import a file: its categories and
  * services replace the editor's as unsaved changes, its news is added.
  */
 export function ContentTransfer({
   saved,
+  hasUnsaved,
   onImportServices,
 }: {
   saved: AdminServices;
+  /** The editor has changes not saved yet: an import would replace them. */
+  hasUnsaved: boolean;
   onImportServices: (doc: ServicesDocument) => void;
 }) {
   const { t } = useTranslation();
@@ -44,6 +55,7 @@ export function ContentTransfer({
   const [pending, setPending] = useState<Pending | null>(null);
   const [replaceServices, setReplaceServices] = useState(true);
   const [addNews, setAddNews] = useState(true);
+  const [progress, setProgress] = useState<string | null>(null);
 
   const exportFile = async () => {
     setBusy("export");
@@ -56,7 +68,8 @@ export function ContentTransfer({
       link.href = url;
       link.download = contentFileName();
       link.click();
-      URL.revokeObjectURL(url);
+      // Revoked at once, Firefox and Safari may cancel the download.
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (error) {
       toaster.error({ title: t("admin.transfer.exportFailed"), description: errorMessage(error) });
     } finally {
@@ -101,8 +114,21 @@ export function ContentTransfer({
       setBusy("import");
       let added = 0;
       try {
+        let waits = 0;
         for (const item of news) {
-          await adminApi.createNews(tokens, item);
+          for (;;) {
+            try {
+              setProgress(t("admin.transfer.adding", { done: added, total: news.length }));
+              await adminApi.createNews(tokens, item);
+              break;
+            } catch (error) {
+              // Over the write limit: wait a minute and go on, not give up.
+              if (!isApiError(error, "rate_limited") || waits >= MAX_WAITS) throw error;
+              waits += 1;
+              setProgress(t("admin.transfer.waiting", { done: added, total: news.length }));
+              await sleep(RATE_LIMIT_WAIT_MS);
+            }
+          }
           added += 1;
         }
         toaster.success({ title: t("admin.transfer.newsAdded", { count: added }) });
@@ -113,6 +139,7 @@ export function ContentTransfer({
         });
       } finally {
         setBusy(null);
+        setProgress(null);
         void queryClient.invalidateQueries({ queryKey: ["admin", "news"] });
         contentChanged();
         void queryClient.invalidateQueries({ queryKey: ["content"] });
@@ -145,7 +172,7 @@ export function ContentTransfer({
         }}
       />
 
-      <Dialog.Root open={pending !== null} onOpenChange={(event) => !event.open && setPending(null)}>
+      <Dialog.Root open={pending !== null} onOpenChange={(event) => !event.open && busy !== "import" && setPending(null)}>
         <Portal>
           <Dialog.Backdrop />
           <Dialog.Positioner>
@@ -200,6 +227,12 @@ export function ContentTransfer({
                         </Stack>
                       </Checkbox.Root>
                     )}
+                    {doc && replaceServices && hasUnsaved && (
+                      <Alert.Root status="warning" size="sm">
+                        <Alert.Indicator />
+                        <Alert.Title>{t("admin.transfer.replacesUnsaved")}</Alert.Title>
+                      </Alert.Root>
+                    )}
                     {pending && pending.content.news.length > 0 && (
                       <Checkbox.Root
                         checked={addNews}
@@ -222,6 +255,11 @@ export function ContentTransfer({
                           </Text>
                         </Stack>
                       </Checkbox.Root>
+                    )}
+                    {progress && (
+                      <Text textStyle="sm" color="fg.muted" role="status">
+                        {progress}
+                      </Text>
                     )}
                   </Stack>
                 )}
