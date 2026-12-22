@@ -125,6 +125,17 @@ export function bearerToken(request: Request): string | undefined {
 const unauthenticated = (message = "The access token is missing, invalid or expired") =>
   new HttpError(401, "unauthenticated", message);
 
+/**
+ * A token that was good but has expired: jose checks the signature before the
+ * claims, so this came from Keycloak. 401 like any other, so the SPA renews,
+ * but it doesn't count toward the bad-token limit.
+ */
+export class ExpiredToken extends HttpError {
+  constructor() {
+    super(401, "unauthenticated", "The access token has expired");
+  }
+}
+
 /** Realm roles and `<client-id>:<role>` for client roles, as oauth2-proxy's --allowed-role reads them. */
 export function tokenRoles(payload: JWTPayload): string[] {
   const roles = new Set<string>();
@@ -169,6 +180,7 @@ export async function verifyAccessToken(token: string, settings: Settings, getKe
     if (error instanceof UpstreamUnavailable) {
       throw new HttpError(503, "upstream_unavailable", "Couldn't reach the identity provider to check the token");
     }
+    if (error instanceof errors.JWTExpired) throw new ExpiredToken();
     if (error instanceof errors.JOSEError) throw unauthenticated();
     throw error;
   }

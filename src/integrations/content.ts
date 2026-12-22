@@ -32,7 +32,7 @@ import {
 
 export const API_BASE = "/api/v1";
 
-type Options = { body?: unknown; ifMatch?: string; signal?: AbortSignal };
+type Options = { body?: unknown; ifMatch?: string; signal?: AbortSignal; cache?: RequestCache };
 type Result<T> = { data: T; etag: string | null };
 
 /**
@@ -44,13 +44,14 @@ async function request<S extends z.ZodType>(
   path: string,
   tokens: TokenSource,
   schema: S | undefined,
-  { body, ifMatch, signal }: Options = {},
+  { body, ifMatch, signal, cache }: Options = {},
 ): Promise<Result<z.infer<S>>> {
   const send = async (token: string | undefined) => {
     try {
       return await fetch(`${API_BASE}${path}`, {
         method,
         signal,
+        ...(cache && { cache }),
         headers: {
           Accept: "application/json",
           ...(token && { Authorization: `Bearer ${token}` }),
@@ -95,15 +96,23 @@ async function request<S extends z.ZodType>(
 
 const STORAGE_PREFIX = "portal.content.";
 
+/**
+ * Where the last copy is kept: a visitor's in localStorage; a signed-in
+ * person's in sessionStorage, with the session itself (src/auth.tsx), so what
+ * they may see doesn't outlive the tab however the session ends.
+ */
+const storageFor = (sub: string | undefined) => (sub ? window.sessionStorage : window.localStorage);
+
 const storageKey = (kind: string, sub: string | undefined) =>
   `${STORAGE_PREFIX}${kind}.${sub ?? "anonymous"}`;
 
 function readStored<S extends z.ZodType>(
+  storage: Storage,
   key: string,
   schema: S,
 ): z.infer<S> | undefined {
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = storage.getItem(key);
     if (raw === null) return undefined;
     const parsed = schema.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : undefined;
@@ -112,9 +121,9 @@ function readStored<S extends z.ZodType>(
   }
 }
 
-function store(key: string, value: unknown) {
+function store(storage: Storage, key: string, value: unknown) {
   try {
-    window.localStorage.setItem(key, JSON.stringify(value));
+    storage.setItem(key, JSON.stringify(value));
   } catch {
     // Storage full or blocked: the page still works, just without the fallback.
   }
@@ -122,13 +131,28 @@ function store(key: string, value: unknown) {
 
 /** Forgets every stored copy, so the next person on this browser doesn't see them (on sign-out). */
 export function clearStoredContent() {
-  try {
-    for (const key of Object.keys(window.localStorage)) {
-      if (key.startsWith(STORAGE_PREFIX)) window.localStorage.removeItem(key);
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    try {
+      for (const key of Object.keys(storage)) {
+        if (key.startsWith(STORAGE_PREFIX)) storage.removeItem(key);
+      }
+    } catch {
+      // Nothing stored, then.
     }
-  } catch {
-    // Nothing stored, then.
   }
+}
+
+/**
+ * Until when the home page asks past the browser's cache: the signed-in copy
+ * may be kept for 5 minutes (worker/app.ts), and whoever just saved a change
+ * should see it at once.
+ */
+let revalidateUntil = 0;
+const SIGNED_IN_MAX_AGE_MS = 5 * 60_000;
+
+/** Call after saving content: the next home-page loads skip the browser's cache. */
+export function contentChanged() {
+  revalidateUntil = Date.now() + SIGNED_IN_MAX_AGE_MS;
 }
 
 const HOME = {
@@ -148,17 +172,19 @@ export function useHomeContent<K extends keyof HomeData>(kind: K) {
   const tokens = useTokenSource();
   const { path, schema } = HOME[kind];
   const key = storageKey(kind, sub);
+  const storage = storageFor(sub);
   const query = useQuery({
     queryKey: ["content", kind, sub ?? "anonymous"],
     queryFn: async ({ signal }) => {
-      const { data } = await request("GET", path, tokens, schema, { signal });
-      store(key, data);
+      const cache = Date.now() < revalidateUntil ? "no-cache" : undefined;
+      const { data } = await request("GET", path, tokens, schema, { signal, cache });
+      store(storage, key, data);
       return data as HomeData[K];
     },
   });
   const stored = useMemo(
-    () => readStored(key, schema) as HomeData[K] | undefined,
-    [key, schema],
+    () => readStored(storage, key, schema) as HomeData[K] | undefined,
+    [storage, key, schema],
   );
   return {
     data: query.data ?? stored,

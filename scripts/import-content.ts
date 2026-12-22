@@ -7,7 +7,7 @@
 //   npx wrangler d1 execute DB --remote --file import.sql
 //
 // Meant for an empty database (right after the migrations); it refuses to
-// run on one that already has content.
+// run on one that already has content. docs/content-api.md gives the steps.
 
 import { readFileSync } from "node:fs";
 

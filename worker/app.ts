@@ -14,7 +14,7 @@ import {
   type NewsInput,
   type ServicesDocument,
 } from "../src/content-schema";
-import { bearerToken, verifyAccessToken, type Viewer } from "./auth";
+import { bearerToken, ExpiredToken, verifyAccessToken, type Viewer } from "./auth";
 import { cached, type ContentCache } from "./cache";
 import { auditChanges, sameContent } from "./diff";
 import { readSettings, type Env, type Settings } from "./env";
@@ -88,14 +88,18 @@ const route = (template: string, methods: Route["methods"]): Route => ({
 
 // ---- Callers ----
 
-/** The caller, if a token came with the request; a bad token is 401 (and counts toward its limit). */
+/**
+ * The caller, if a token came with the request; a bad token is 401 and counts
+ * toward its limit. An expired one doesn't: a room of laptops behind one IP
+ * resuming after a break would otherwise get 429 and never renew.
+ */
 async function optionalViewer(ctx: Context): Promise<Viewer | undefined> {
   const token = bearerToken(ctx.request);
   if (token === undefined) return undefined;
   try {
     return await verifyAccessToken(token, ctx.settings, ctx.deps.keysFor(ctx.settings.issuer));
   } catch (error) {
-    if (error instanceof HttpError && error.status === 401) {
+    if (error instanceof HttpError && error.status === 401 && !(error instanceof ExpiredToken)) {
       await enforce(ctx.env.PORTAL_RL_BAD_TOKEN, clientIp(ctx.request));
     }
     throw error;

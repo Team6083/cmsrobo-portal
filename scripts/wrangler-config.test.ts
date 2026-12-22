@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { COMPATIBILITY_DATE, RATE_LIMITS, wranglerConfig } from "./wrangler-config.mjs";
+import { COMPATIBILITY_DATE, issuerOf, RATE_LIMITS, wranglerConfig } from "./wrangler-config.mjs";
 
 const example = readFileSync(resolve(__dirname, "../wrangler.example.toml"), "utf8");
 const setting = (key: string) => example.match(new RegExp(`^${key} = "([^"]*)"`, "m"))?.[1];
@@ -41,5 +41,13 @@ describe("RATE_LIMITS", () => {
     const ids = built.ratelimits.concat(built.previews.ratelimits).map((limit) => limit.namespace_id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const limit of RATE_LIMITS) expect(limit.name).toMatch(/^PORTAL_RL_/);
+  });
+});
+
+describe("issuerOf", () => {
+  it("drops a trailing slash, which Keycloak's issuer never has", () => {
+    expect(issuerOf("https://auth.example.org/realms/x/")).toBe("https://auth.example.org/realms/x");
+    expect(issuerOf("https://auth.example.org/realms/x")).toBe("https://auth.example.org/realms/x");
+    expect(issuerOf(undefined)).toBe("");
   });
 });

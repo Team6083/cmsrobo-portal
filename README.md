@@ -41,6 +41,7 @@ Set up the Worker once in Cloudflare (Workers & Pages → Create → Import a re
 | Deploy command | `npm run deploy` |
 | Preview command | `npm run deploy:preview` |
 | Root directory | `/` |
+| API token (Settings → Build → API token) | A user API token that can also edit D1: `npm run deploy` and `npm run deploy:preview` migrate it, and the token Workers Builds creates itself has no D1 permission |
 | Build variable `APP_CONFIG` (secret) | The whole `config.json` ([docs/configuration.md](docs/configuration.md)) |
 | Build variable `D1_DATABASE_ID` | The production D1 database; the Preview build variables name a second one, shared by every Preview ([docs/configuration.md](docs/configuration.md#build-time-environment-variables)) |
 | Build variable `ADMIN_ROLES` | Who may manage the home page, e.g. `cmsrobo-portal-api:admin` |

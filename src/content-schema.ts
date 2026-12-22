@@ -181,9 +181,6 @@ export const NewsPatchSchema = z.strictObject({
 });
 export type NewsPatch = z.infer<typeof NewsPatchSchema>;
 
-/** Checks a news item put together from the stored one and a patch. */
-export const NewsMergedSchema = NewsInputSchema;
-
 // ---- Responses ----
 
 export const PublicCategorySchema = z.object({ id: z.string(), name: LocalizedTextSchema });

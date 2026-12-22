@@ -10,6 +10,12 @@ export const COMPATIBILITY_DATE = "2026-12-01";
 export const OIDC_AUDIENCE = "cmsrobo-portal-api";
 
 export const D1_BINDING = "DB";
+
+/**
+ * The issuer the Worker expects in tokens, from oidc.authority. Keycloak's
+ * has no trailing slash, and the Worker compares it exactly.
+ */
+export const issuerOf = (authority) => (authority ?? "").replace(/\/+$/, "");
 export const MIGRATIONS_DIR = "migrations";
 
 /**

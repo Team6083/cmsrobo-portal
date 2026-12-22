@@ -5,6 +5,7 @@ import { I18nextProvider } from "react-i18next";
 
 import type { AppConfig } from "../config";
 import i18n from "../i18n";
+import { contentChanged } from "../integrations/content";
 import Home, { formatToday, groupServices, latestNews } from "./home";
 
 let config: AppConfig;
@@ -45,6 +46,7 @@ function renderHome() {
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   window.localStorage.clear();
+  window.sessionStorage.clear();
   failing = false;
   fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);
@@ -197,6 +199,19 @@ describe("Home", () => {
     }
   });
 
+  it("asks past the browser's cache once content was saved here", async () => {
+    const first = renderHome();
+    await screen.findByRole("link", { name: "Open Wiki" });
+    expect(fetchMock.mock.calls[0][1]?.cache).toBeUndefined();
+    first.unmount();
+
+    fetchMock.mockClear();
+    contentChanged();
+    renderHome();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    for (const [, init] of fetchMock.mock.calls) expect(init?.cache).toBe("no-cache");
+  });
+
   it("says so, with a retry, when the services can't be loaded", async () => {
     failing = true;
     renderHome();
@@ -227,6 +242,19 @@ describe("Home", () => {
     renderHome();
     expect(await screen.findByText("Couldn't load the services.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Open Wiki" })).not.toBeInTheDocument();
+  });
+
+  it("keeps a signed-in copy only for the session, a visitor's for good", async () => {
+    const first = renderHome();
+    await screen.findByRole("link", { name: "Open Wiki" });
+    first.unmount();
+    expect(Object.keys(window.sessionStorage).filter((key) => key.startsWith("portal.content."))).not.toEqual([]);
+    expect(Object.keys(window.localStorage).filter((key) => key.startsWith("portal.content."))).toEqual([]);
+
+    profile = undefined;
+    renderHome();
+    await screen.findByRole("link", { name: "Open Wiki" });
+    expect(Object.keys(window.localStorage)).toContain("portal.content.services.anonymous");
   });
 });
 

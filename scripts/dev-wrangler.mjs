@@ -6,7 +6,7 @@
 
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
-import { generated, OIDC_AUDIENCE, wranglerConfig } from "./wrangler-config.mjs";
+import { generated, issuerOf, OIDC_AUDIENCE, wranglerConfig } from "./wrangler-config.mjs";
 
 const CONFIG = "config.local.json";
 if (!existsSync(CONFIG)) {
@@ -23,7 +23,7 @@ const config = wranglerConfig({
   assetsDirectory: "./build/client",
   database: local,
   vars: {
-    OIDC_ISSUER: oidc?.authority ?? "",
+    OIDC_ISSUER: issuerOf(oidc?.authority),
     OIDC_AUDIENCE,
     APP_VERSION: "dev",
     APP_COMMIT: "dev",

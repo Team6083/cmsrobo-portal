@@ -198,6 +198,18 @@ describe("GET /api/v1/services", () => {
     expect(await names(await strict.call("/api/v1/services", { headers: bearer(member) }))).toEqual(["Wiki", "Chat"]);
   });
 
+  it("keeps restricted items from members who don't pass ALLOWED_ROLES, even in the audience", async () => {
+    const strict = harness({ ALLOWED_ROLES: "member" });
+    const outsider = await token({ realm_access: { roles: ["treasurer"] } });
+    expect(await names(await strict.call("/api/v1/services", { headers: bearer(outsider) }))).toEqual(["Wiki"]);
+    const treasurer = await token({ realm_access: { roles: ["treasurer", "member"] } });
+    expect(await names(await strict.call("/api/v1/services", { headers: bearer(treasurer) }))).toEqual([
+      "Wiki",
+      "Chat",
+      "Finance",
+    ]);
+  });
+
   it("reads D1 once per cache period", async () => {
     await h.call("/api/v1/services");
     await env.DB.prepare("UPDATE services SET name = '\"Changed\"'").run();
@@ -255,6 +267,14 @@ describe("tokens", () => {
     expect(h.limiters.PORTAL_RL_BAD_TOKEN.calls).toEqual([{ key: "192.0.2.9" }]);
     h.limiters.PORTAL_RL_BAD_TOKEN.allow = false;
     expect(await status(bad)).toBe(429);
+  });
+
+  it("doesn't count an expired token, so a crowd behind one IP still gets 401 and renews", async () => {
+    const past = Math.floor(Date.now() / 1000) - 3600;
+    const expired = await token({ exp: past, iat: past - 300 });
+    h.limiters.PORTAL_RL_BAD_TOKEN.allow = false;
+    expect(await status(expired)).toBe(401);
+    expect(h.limiters.PORTAL_RL_BAD_TOKEN.calls).toEqual([]);
   });
 
   it("answers 503 upstream_unavailable when there is no key to check with", async () => {

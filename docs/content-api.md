@@ -24,7 +24,7 @@ Every category, service and news item has a `visibility`:
 | --- | --- |
 | `public` (default) | Everyone, signed in or not. |
 | `signed_in` | Anyone signed in who passes `ALLOWED_ROLES`. |
-| `restricted` | Anyone with one of `audience.roles` or in one of `audience.groups` (a group counts its subgroups' members). |
+| `restricted` | Anyone who passes `ALLOWED_ROLES` and has one of `audience.roles` or is in one of `audience.groups` (a group counts its subgroups' members). |
 
 Admins (`ADMIN_ROLES`) see everything. A service shows only to someone who may see both it and its category; a category with no service someone may see is hidden from them. The Worker filters before answering, so what someone may not see never reaches their browser, nor do the rules themselves. Hiding a link is not access control: the service itself still has to check who comes in.
 
@@ -49,9 +49,9 @@ Roles are written `<role>` (realm role) or `<client-id>:<role>`; groups by full 
 | `/services` | 15 minutes | `public, max-age=3600, stale-while-revalidate=86400` | `private, max-age=300` |
 | `/news` | 60 seconds | `public, max-age=60` | `private, max-age=60` |
 
-The Worker caches the unfiltered lists and filters each request, so signed-in visitors cost no extra D1 reads. A change reaches the person who saved it at once; others see it within about 75 minutes for services and 2 minutes for news. The Worker cache is per Cloudflare location and works only on a custom domain: on `*.workers.dev` and Preview URLs, every request reads D1.
+The Worker caches the unfiltered lists and filters each request, so signed-in visitors cost no extra D1 reads. A change reaches the person who saved it at once: after a save, their home page skips the browser's cache for five minutes. Others see it within about 2 minutes for news. For services, signed-in people see it within 20 minutes; signed-out visitors within 75 minutes, though a browser may show its old copy once more, while it fetches the new one, for up to a day after that (`stale-while-revalidate`). A service made non-public can so stay in a visitor's browser for that long. The Worker cache is per Cloudflare location and works only on a custom domain: on `*.workers.dev` and Preview URLs, every request reads D1.
 
-The home page keeps each person's last copy in localStorage and shows it, with a note, when the API fails or turns it away. Signing out clears it.
+The home page keeps the last copy and shows it, with a note, when the API fails or turns it away: a visitor's in localStorage, a signed-in person's in sessionStorage, which goes with the tab like the session's tokens. Signing out clears both.
 
 ## Rate limits
 
@@ -86,11 +86,18 @@ To start from an existing deployment's content, save its old `config.json` (with
 
 ## Moving content out of an old config.json
 
-Run once per environment, after the first deploy has created the tables:
+Run once per D1, before the first deploy with the content API, so the home page is never empty: a build with `services`, `categories` or `news` in `APP_CONFIG` fails, so that deploy already goes without them.
 
-```bash
-node scripts/import-content.ts old-config.json > import.sql
-npx wrangler d1 execute <database name> --remote --file import.sql
-```
+1. Save the current `APP_CONFIG` as `old-config.json`, and the same without `services`, `categories` and `news` as `new-config.json`.
+2. Signed in to Cloudflare with wrangler, generate `wrangler.jsonc` for that D1, create the tables and import:
 
-The importer checks the content with the API's rules and imports every item as `public`. It refuses to run on a database that already has content. Then remove `services`, `categories` and `news` from `APP_CONFIG`: a build with them fails, naming the Manage page.
+   ```bash
+   D1_DATABASE_ID=<the D1's id> APP_CONFIG="$(cat new-config.json)" npm run build:cloudflare
+   npx wrangler d1 migrations apply DB --remote
+   node scripts/import-content.ts old-config.json > import.sql
+   npx wrangler d1 execute DB --remote --file import.sql
+   ```
+
+3. Put `new-config.json` in `APP_CONFIG` and deploy. The deploy's own migration step finds nothing left to apply.
+
+The importer checks the content with the API's rules and imports every item as `public`. It refuses to run on a database that already has content. Keep `old-config.json` out of the repository: it holds the organisation's content.

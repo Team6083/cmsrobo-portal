@@ -37,7 +37,7 @@ import {
   type ServicesDocument,
 } from "../content-schema";
 import { useTokenSource } from "../integrations/api";
-import { adminApi, type Versioned } from "../integrations/content";
+import { adminApi, contentChanged, type Versioned } from "../integrations/content";
 import type { AdminServices } from "../content-schema";
 import {
   LocalizedField,
@@ -111,6 +111,7 @@ function ServicesFormView({ current }: { current: Versioned<AdminServices> }) {
       adminApi.saveServices(tokens, doc, current.etag),
     onSuccess: (saved) => {
       queryClient.setQueryData(QUERY_KEY, saved);
+      contentChanged();
       void queryClient.invalidateQueries({ queryKey: ["content"] });
       toaster.success({ title: t("admin.saved") });
     },

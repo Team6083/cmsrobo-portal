@@ -58,7 +58,7 @@ The build writes these into `wrangler.jsonc` as the Worker's `vars`, for product
 | `OIDC_ISSUER` | yes | Set by the build from `oidc.authority`. |
 | `OIDC_AUDIENCE` | yes | Set by the build: `cmsrobo-portal-api` ([keycloak.md](keycloak.md#content-api)). |
 | `ADMIN_ROLES` | yes | Comma-separated roles that may manage content, as `<role>` or `<client-id>:<role>`, e.g. `cmsrobo-portal-api:admin`. A Workers Builds build fails without it. |
-| `ALLOWED_ROLES` | no | Roles needed to count as a member for `signed_in` items. Default: anyone signed in. |
+| `ALLOWED_ROLES` | no | Roles needed to count as a member: without one, a person sees only `public` items, `restricted` ones included. Default: anyone signed in. |
 | `OIDC_CLOCK_SKEW` | no | Clock skew allowed on token times, e.g. `60s`. Default `60s`. |
 | `OIDC_GROUPS_CLAIM` | no | The token claim with the groups. Default `groups`. |
 | `LOG_LEVEL` | no | `debug`, `info`, `warn` or `error`. Default `info`. |

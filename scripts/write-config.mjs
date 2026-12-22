@@ -26,6 +26,7 @@ import { webManifest } from "../src/manifest.ts";
 import { resolveCommit, resolveVersion } from "./build-env.ts";
 import {
   generated,
+  issuerOf,
   OIDC_AUDIENCE,
   wranglerConfig,
 } from "./wrangler-config.mjs";
@@ -188,7 +189,7 @@ function readWorkerSettings() {
   required("ADMIN_ROLES");
   const commit = resolveCommit(process.env);
   const vars = {
-    OIDC_ISSUER: appConfig?.config.oidc.authority ?? "",
+    OIDC_ISSUER: issuerOf(appConfig?.config.oidc.authority),
     OIDC_AUDIENCE,
     ADMIN_ROLES: roles("ADMIN_ROLES"),
     APP_VERSION: resolveVersion(process.env) ?? "dev",

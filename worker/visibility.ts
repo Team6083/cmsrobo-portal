@@ -17,13 +17,16 @@ type Visible = { visibility: Visibility; audience?: Audience };
 
 /**
  * public: everyone. signed_in: signed in and passing ALLOWED_ROLES.
- * restricted: one of the audience's roles or groups. Admins see everything.
+ * restricted: passing ALLOWED_ROLES too, and one of the audience's roles or
+ * groups. Admins see everything.
  */
 export function canSee(item: Visible, viewer: Viewer | undefined): boolean {
   if (item.visibility === "public") return true;
   if (!viewer) return false;
   if (viewer.isAdmin) return true;
-  if (item.visibility === "signed_in") return viewer.allowed;
+  // ALLOWED_ROLES gates every signed-in item; the audience narrows it further.
+  if (!viewer.allowed) return false;
+  if (item.visibility === "signed_in") return true;
   const audience = item.audience ?? {};
   return hasAnyRole(viewer.roles, audience.roles ?? []) || inAnyGroup(viewer.groups, audience.groups ?? []);
 }

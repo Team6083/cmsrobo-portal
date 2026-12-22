@@ -33,7 +33,7 @@ import {
   type NewsInput,
 } from "../content-schema";
 import { useTokenSource } from "../integrations/api";
-import { adminApi } from "../integrations/content";
+import { adminApi, contentChanged } from "../integrations/content";
 import { localize } from "../services";
 import { LocalizedField, TextField, VisibilityFields } from "./fields";
 import {
@@ -156,6 +156,7 @@ function NewsRow({ item, onEdit }: { item: AdminNews; onEdit: () => void }) {
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      contentChanged();
       void queryClient.invalidateQueries({ queryKey: ["content"] });
     },
   });
@@ -248,6 +249,7 @@ function NewsFormCard({
     onSuccess: () => {
       toaster.success({ title: t("admin.saved") });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      contentChanged();
       void queryClient.invalidateQueries({ queryKey: ["content"] });
       onDone();
     },
