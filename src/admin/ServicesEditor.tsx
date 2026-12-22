@@ -1,58 +1,79 @@
 import {
   Alert,
+  Badge,
+  Box,
   Button,
-  Card,
   Center,
   Checkbox,
   Field,
   HStack,
   IconButton,
-  SimpleGrid,
   Spinner,
   Stack,
   Text,
 } from "@chakra-ui/react";
-import {
-  isApiError,
-  TitleBar,
-  toaster,
-  useApiErrorMessage,
-} from "@team6083/ui";
+import { DragDropProvider, useDroppable } from "@dnd-kit/react";
+import { OptimisticSortingPlugin } from "@dnd-kit/dom/sortable";
+import { isSortable, useSortable } from "@dnd-kit/react/sortable";
+import { isApiError, toaster, useApiErrorMessage } from "@team6083/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Controller,
   FormProvider,
+  get,
   useFieldArray,
   useForm,
   useFormContext,
   useWatch,
+  type UseFieldArrayReturn,
 } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { LuArrowDown, LuArrowUp, LuPlus, LuTrash2 } from "react-icons/lu";
+import {
+  LuArrowDown,
+  LuArrowUp,
+  LuFolderPlus,
+  LuGripVertical,
+  LuPencil,
+  LuPlus,
+  LuTrash2,
+} from "react-icons/lu";
 
 import {
   SERVICE_ICONS,
   ServicesDocumentSchema,
+  type AdminServices,
   type FieldError,
   type ServicesDocument,
 } from "../content-schema";
 import { useTokenSource } from "../integrations/api";
 import { adminApi, contentChanged, type Versioned } from "../integrations/content";
-import type { AdminServices } from "../content-schema";
+import { SERVICE_ICON } from "../services";
 import {
+  EditDrawer,
   LocalizedField,
   SelectField,
   TextField,
+  VisibilityBadge,
   VisibilityFields,
 } from "./fields";
 import {
+  categoryIdFrom,
   emptyCategory,
   emptyService,
   formPath,
+  groupedIndexes,
+  groupKeys,
+  moveService,
+  NO_CATEGORY,
   schemaResolver,
   servicesFromForm,
   servicesToForm,
+  uniqueCategoryId,
+  type CategoryForm,
+  type ServiceForm,
   type ServicesForm,
+  type TextForm,
 } from "./forms";
 
 const QUERY_KEY = ["admin", "services"];
@@ -82,11 +103,7 @@ export function ServicesEditor() {
           <Alert.Title>{t("admin.loadFailed")}</Alert.Title>
           <Alert.Description>{errorMessage(query.error)}</Alert.Description>
         </Alert.Content>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => void query.refetch()}
-        >
+        <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
           {t("home.retry")}
         </Button>
       </Alert.Root>
@@ -94,6 +111,21 @@ export function ServicesEditor() {
   }
   // A new version (after saving or reloading) starts a fresh form.
   return <ServicesFormView key={query.data.etag} current={query.data} />;
+}
+
+type Editing =
+  | { kind: "service"; index: number; isNew: boolean }
+  | { kind: "category"; index: number; isNew: boolean; originalId: string };
+
+type Services = UseFieldArrayReturn<ServicesForm, "services">;
+type Categories = UseFieldArrayReturn<ServicesForm, "categories">;
+
+/** The text in the page's language, else the other one. */
+function useDisplay() {
+  const { i18n } = useTranslation();
+  const zh = i18n.language === "zh-TW";
+  return (text: TextForm | undefined) =>
+    (zh ? text?.zh || text?.en : text?.en || text?.zh)?.trim() ?? "";
 }
 
 function ServicesFormView({ current }: { current: Versioned<AdminServices> }) {
@@ -105,10 +137,21 @@ function ServicesFormView({ current }: { current: Versioned<AdminServices> }) {
     defaultValues: servicesToForm(current.data),
     resolver: schemaResolver(servicesFromForm, ServicesDocumentSchema),
   });
+  const services = useFieldArray({ control: form.control, name: "services" });
+  const categories = useFieldArray({ control: form.control, name: "categories" });
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const { isDirty, isSubmitted, isValid } = form.formState;
+
+  // Leaving the page with changes asks first.
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
 
   const save = useMutation({
-    mutationFn: (doc: ServicesDocument) =>
-      adminApi.saveServices(tokens, doc, current.etag),
+    mutationFn: (doc: ServicesDocument) => adminApi.saveServices(tokens, doc, current.etag),
     onSuccess: (saved) => {
       queryClient.setQueryData(QUERY_KEY, saved);
       contentChanged();
@@ -117,190 +160,451 @@ function ServicesFormView({ current }: { current: Versioned<AdminServices> }) {
     },
     onError: (error) => {
       if (isApiError(error, "version_conflict")) {
-        toaster.error({
-          title: t("admin.conflict"),
-          description: t("admin.conflictDescription"),
-        });
+        toaster.error({ title: t("admin.conflict"), description: t("admin.conflictDescription") });
         void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
         return;
       }
       if (isApiError(error, "invalid_request")) {
         for (const field of (error.details.fields ?? []) as FieldError[]) {
-          form.setError(formPath(field.field) as never, {
-            type: field.code,
-            message: field.message,
-          });
+          form.setError(formPath(field.field) as never, { type: field.code, message: field.message });
         }
       }
-      toaster.error({
-        title: t("admin.saveFailed"),
-        description: errorMessage(error),
-      });
+      toaster.error({ title: t("admin.saveFailed"), description: errorMessage(error) });
     },
   });
 
+  const addService = (category = "") => {
+    services.append({ ...emptyService(), category }, { shouldFocus: false });
+    setEditing({ kind: "service", index: services.fields.length, isNew: true });
+  };
+  const addCategory = () => {
+    const taken = form.getValues("categories").map((category) => category.id.trim());
+    categories.append({ ...emptyCategory(), id: uniqueCategoryId("category", taken) }, { shouldFocus: false });
+    setEditing({ kind: "category", index: categories.fields.length, isNew: true, originalId: "" });
+  };
+
   return (
     <FormProvider {...form}>
-      <Stack asChild gap="8">
-        <form
-          noValidate
-          onSubmit={form.handleSubmit((doc) => save.mutate(doc))}
-        >
-          <CategoriesSection />
-          <ServicesSection />
-          <HStack
-            position="sticky"
-            bottom="0"
-            py="3"
-            bg="bg"
-            borderTopWidth="1px"
-            gap="3"
-          >
-            <Button type="submit" colorPalette="brand" loading={save.isPending}>
-              {t("admin.save")}
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => form.reset()}
-              disabled={!form.formState.isDirty}
-            >
-              {t("admin.discard")}
-            </Button>
-            {form.formState.isSubmitted && !form.formState.isValid && (
-              <Text color="fg.error" textStyle="sm">
-                {t("admin.fixErrors")}
-              </Text>
-            )}
+      <Stack asChild gap="4">
+        <form noValidate onSubmit={form.handleSubmit((doc) => save.mutate(doc))}>
+          <HStack justify="space-between" align="center" gap="3" wrap="wrap">
+            <Text color="fg.muted" textStyle="sm" flex="1" minW="16rem">
+              {t("admin.services.hint")}
+            </Text>
+            <HStack gap="2">
+              <Button size="sm" variant="outline" onClick={addCategory}>
+                <LuFolderPlus /> {t("admin.categories.add")}
+              </Button>
+              <Button size="sm" colorPalette="brand" onClick={() => addService()}>
+                <LuPlus /> {t("admin.services.add")}
+              </Button>
+            </HStack>
           </HStack>
+
+          <ServiceList
+            services={services}
+            categories={categories}
+            onEditService={(index) => setEditing({ kind: "service", index, isNew: false })}
+            onEditCategory={(index) =>
+              setEditing({
+                kind: "category",
+                index,
+                isNew: false,
+                originalId: form.getValues(`categories.${index}.id`).trim(),
+              })
+            }
+            onAddService={addService}
+          />
+
+          {(isDirty || (isSubmitted && !isValid)) && (
+            <HStack
+              position="sticky"
+              bottom="0"
+              zIndex="docked"
+              py="3"
+              px="4"
+              mx="-4"
+              bg="bg"
+              borderTopWidth="1px"
+              boxShadow="md"
+              gap="3"
+              wrap="wrap"
+            >
+              <Text flex="1" textStyle="sm" color={isSubmitted && !isValid ? "fg.error" : "fg.muted"}>
+                {isSubmitted && !isValid ? t("admin.fixErrors") : t("admin.unsaved")}
+              </Text>
+              <Button variant="ghost" onClick={() => form.reset()} disabled={!isDirty}>
+                {t("admin.discard")}
+              </Button>
+              <Button type="submit" colorPalette="brand" loading={save.isPending}>
+                {t("admin.save")}
+              </Button>
+            </HStack>
+          )}
         </form>
       </Stack>
+
+      {editing?.kind === "service" && (
+        <ServiceDrawer
+          index={editing.index}
+          isNew={editing.isNew}
+          onClose={() => setEditing(null)}
+          onRemove={() => {
+            setEditing(null);
+            services.remove(editing.index);
+          }}
+        />
+      )}
+      {editing?.kind === "category" && (
+        <CategoryDrawer
+          index={editing.index}
+          isNew={editing.isNew}
+          originalId={editing.originalId}
+          onClose={() => setEditing(null)}
+          onRemove={() => {
+            setEditing(null);
+            categories.remove(editing.index);
+          }}
+        />
+      )}
     </FormProvider>
   );
 }
 
-function MoveButtons({
+// ---- The list ----
+
+function ServiceList({
+  services,
+  categories,
+  onEditService,
+  onEditCategory,
+  onAddService,
+}: {
+  services: Services;
+  categories: Categories;
+  onEditService: (index: number) => void;
+  onEditCategory: (index: number) => void;
+  onAddService: (category?: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { control, getValues } = useFormContext<ServicesForm>();
+  const serviceValues = useWatch({ control, name: "services" }) ?? [];
+  const categoryValues = useWatch({ control, name: "categories" }) ?? [];
+  const keys = groupKeys(categoryValues);
+  const groups = groupedIndexes(serviceValues, keys);
+
+  // Moves the dragged service in the form once it is dropped; the list is
+  // rendered again from the form, in group order. Rows don't move while
+  // dragging (no optimistic sorting): React owns the DOM, and the row a
+  // service would land on shows a line instead.
+  const drop = (from: { group: string; index: number }, to: { group: string; index?: number }) => {
+    const current = getValues("services");
+    const currentKeys = groupKeys(getValues("categories"));
+    services.replace(moveService(current, currentKeys, from, to));
+  };
+
+  return (
+    <DragDropProvider
+      onDragEnd={(event) => {
+        if (event.canceled) return;
+        const { source, target } = event.operation;
+        if (!isSortable(source)) return;
+        const from = { group: String(source.group), index: source.index };
+        if (!target || target.id === source.id) return;
+        // Dropped on a row: to its place. On a group's empty space: to its end.
+        if (isSortable(target)) {
+          drop(from, { group: String(target.group), index: target.index });
+        } else if (String(target.id).startsWith("group:")) {
+          drop(from, { group: String(target.id).slice("group:".length) });
+        }
+      }}
+    >
+      <Stack gap="5">
+        {keys.map((key) => {
+          const categoryIndex =
+            key === NO_CATEGORY
+              ? -1
+              : categoryValues.findIndex((category) => category.id.trim() === key);
+          const indexes = groups.get(key) ?? [];
+          return (
+            <Stack key={key} gap="2">
+              {categoryIndex >= 0 ? (
+                <CategoryHeader
+                  index={categoryIndex}
+                  count={categories.fields.length}
+                  value={categoryValues[categoryIndex]}
+                  onEdit={() => onEditCategory(categoryIndex)}
+                  onMove={(to) => categories.move(categoryIndex, to)}
+                  onAdd={() => onAddService(key)}
+                />
+              ) : (
+                <HStack px="1" minH="8">
+                  <Text fontWeight="semibold" color="fg.muted">
+                    {t("admin.services.other")}
+                  </Text>
+                </HStack>
+              )}
+              <GroupBody group={key}>
+                {indexes.map((serviceIndex, groupIndex) => (
+                  <ServiceRow
+                    key={services.fields[serviceIndex]?.id ?? serviceIndex}
+                    id={services.fields[serviceIndex]?.id ?? String(serviceIndex)}
+                    index={serviceIndex}
+                    groupIndex={groupIndex}
+                    group={key}
+                    value={serviceValues[serviceIndex]}
+                    onEdit={() => onEditService(serviceIndex)}
+                  />
+                ))}
+                {indexes.length === 0 && (
+                  <Text textStyle="sm" color="fg.subtle" textAlign="center" py="3">
+                    {key !== NO_CATEGORY
+                      ? t("admin.categories.empty")
+                      : keys.length > 1
+                        ? t("admin.services.otherEmpty")
+                        : t("admin.services.none")}
+                  </Text>
+                )}
+              </GroupBody>
+            </Stack>
+          );
+        })}
+      </Stack>
+    </DragDropProvider>
+  );
+}
+
+/** A group's services; dropping on its empty space adds to its end. */
+function GroupBody({ group, children }: { group: string; children: ReactNode }) {
+  const { ref, isDropTarget } = useDroppable({
+    id: `group:${group}`,
+    type: "group",
+    accept: "service",
+    // Rows win over their group when both are under the pointer.
+    collisionPriority: 1,
+  });
+  return (
+    <Stack
+      ref={ref}
+      gap="1"
+      p="1"
+      rounded="lg"
+      borderWidth="1px"
+      borderStyle={isDropTarget ? "dashed" : "solid"}
+      borderColor={isDropTarget ? "brand.solid" : "border.muted"}
+      bg="bg.subtle"
+    >
+      {children}
+    </Stack>
+  );
+}
+
+function CategoryHeader({
   index,
   count,
-  move,
-  remove,
+  value,
+  onEdit,
+  onMove,
+  onAdd,
 }: {
   index: number;
   count: number;
-  move: (from: number, to: number) => void;
-  remove: (index: number) => void;
+  value: CategoryForm | undefined;
+  onEdit: () => void;
+  onMove: (to: number) => void;
+  onAdd: () => void;
 }) {
   const { t } = useTranslation();
+  const display = useDisplay();
+  const { formState } = useFormContext<ServicesForm>();
+  const invalid = !!get(formState.errors, `categories.${index}`);
+  const name = display(value?.name) || t("admin.categories.untitled");
   return (
-    <HStack gap="1">
+    <HStack px="1" gap="2" minH="8" wrap="wrap">
+      <Text fontWeight="semibold" truncate>
+        {name}
+      </Text>
+      {value && <VisibilityBadge {...value} />}
+      {invalid && (
+        <Badge variant="solid" colorPalette="red">
+          {t("admin.needsFix")}
+        </Badge>
+      )}
+      <HStack gap="0" ms="auto">
+        <IconButton
+          size="xs"
+          variant="ghost"
+          aria-label={t("admin.categories.moveUp", { name })}
+          disabled={index === 0}
+          onClick={() => onMove(index - 1)}
+        >
+          <LuArrowUp />
+        </IconButton>
+        <IconButton
+          size="xs"
+          variant="ghost"
+          aria-label={t("admin.categories.moveDown", { name })}
+          disabled={index === count - 1}
+          onClick={() => onMove(index + 1)}
+        >
+          <LuArrowDown />
+        </IconButton>
+        <IconButton size="xs" variant="ghost" aria-label={t("admin.services.addTo", { name })} onClick={onAdd}>
+          <LuPlus />
+        </IconButton>
+        <IconButton size="xs" variant="ghost" aria-label={t("admin.categories.edit", { name })} onClick={onEdit}>
+          <LuPencil />
+        </IconButton>
+      </HStack>
+    </HStack>
+  );
+}
+
+function hostOf(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.host}${parsed.pathname === "/" ? "" : parsed.pathname}`;
+  } catch {
+    return url;
+  }
+}
+
+function ServiceRow({
+  id,
+  index,
+  groupIndex,
+  group,
+  value,
+  onEdit,
+}: {
+  id: string;
+  index: number;
+  groupIndex: number;
+  group: string;
+  value: ServiceForm | undefined;
+  onEdit: () => void;
+}) {
+  const { t } = useTranslation();
+  const display = useDisplay();
+  const { formState } = useFormContext<ServicesForm>();
+  const { ref, handleRef, isDragging, isDropTarget } = useSortable({
+    id,
+    index: groupIndex,
+    group,
+    type: "service",
+    accept: "service",
+    plugins: (defaults) => defaults.filter((plugin) => plugin !== OptimisticSortingPlugin),
+  });
+  const invalid = !!get(formState.errors, `services.${index}`);
+  const name = display(value?.name) || t("admin.services.untitled");
+  return (
+    <HStack
+      ref={ref}
+      gap="2"
+      px="2"
+      py="1.5"
+      bg="bg"
+      rounded="md"
+      borderWidth="1px"
+      borderColor={invalid ? "border.error" : "transparent"}
+      shadow="xs"
+      opacity={isDragging ? 0.6 : 1}
+      // Where the dragged service will go: in this row's place.
+      boxShadow={isDropTarget && !isDragging ? "0 -3px 0 0 var(--chakra-colors-brand-solid)" : undefined}
+      cursor="pointer"
+      _hover={{ borderColor: invalid ? "border.error" : "border.emphasized" }}
+      onClick={onEdit}
+    >
       <IconButton
+        ref={handleRef}
         size="xs"
         variant="ghost"
-        aria-label={t("admin.moveUp")}
-        disabled={index === 0}
-        onClick={() => move(index, index - 1)}
+        color="fg.subtle"
+        cursor="grab"
+        aria-label={t("admin.dragHandle", { name })}
+        onClick={(event) => event.stopPropagation()}
       >
-        <LuArrowUp />
+        <LuGripVertical />
       </IconButton>
+      <Center boxSize="8" rounded="md" bg="bg.muted" color="fg.muted" flexShrink="0">
+        {SERVICE_ICON[value?.icon || "link"]}
+      </Center>
+      <Stack gap="0" flex="1" minW="0">
+        <HStack gap="2" minW="0">
+          <Text fontWeight="medium" truncate>
+            {name}
+          </Text>
+          {value?.beta && (
+            <Badge size="sm" variant="outline">
+              beta
+            </Badge>
+          )}
+          {invalid && (
+            <Badge size="sm" variant="solid" colorPalette="red">
+              {t("admin.needsFix")}
+            </Badge>
+          )}
+        </HStack>
+        <Text textStyle="xs" color="fg.muted" truncate>
+          {value?.url ? hostOf(value.url) : t("admin.services.noUrl")}
+        </Text>
+      </Stack>
+      <Box flexShrink="0">{value && <VisibilityBadge {...value} />}</Box>
       <IconButton
         size="xs"
         variant="ghost"
-        aria-label={t("admin.moveDown")}
-        disabled={index === count - 1}
-        onClick={() => move(index, index + 1)}
+        aria-label={t("admin.services.edit", { name })}
+        onClick={(event) => {
+          event.stopPropagation();
+          onEdit();
+        }}
       >
-        <LuArrowDown />
-      </IconButton>
-      <IconButton
-        size="xs"
-        variant="ghost"
-        colorPalette="red"
-        aria-label={t("admin.remove")}
-        onClick={() => remove(index)}
-      >
-        <LuTrash2 />
+        <LuPencil />
       </IconButton>
     </HStack>
   );
 }
 
-function CategoriesSection() {
+// ---- Editing one item ----
+
+/** Delete, asking once more before it does. */
+function RemoveButton({ onRemove, label }: { onRemove: () => void; label: string }) {
   const { t } = useTranslation();
-  const { control } = useFormContext<ServicesForm>();
-  const { fields, append, move, remove } = useFieldArray({
-    control,
-    name: "categories",
-  });
+  const [confirming, setConfirming] = useState(false);
   return (
-    <Stack gap="3">
-      <TitleBar
-        level={2}
-        title={t("admin.categories.title")}
-        description={t("admin.categories.description")}
-        end={
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => append(emptyCategory())}
-          >
-            <LuPlus /> {t("admin.categories.add")}
-          </Button>
-        }
-      />
-      {fields.length === 0 && (
-        <Text color="fg.muted">{t("admin.categories.none")}</Text>
-      )}
-      {fields.map((field, index) => (
-        <Card.Root key={field.id} size="sm">
-          <Card.Body gap="3">
-            <HStack justify="space-between">
-              <Text fontWeight="medium">
-                {t("admin.categories.item", { n: index + 1 })}
-              </Text>
-              <MoveButtons
-                index={index}
-                count={fields.length}
-                move={move}
-                remove={remove}
-              />
-            </HStack>
-            <TextField
-              name={`categories.${index}.id`}
-              label={t("admin.categories.id")}
-              helper={t("admin.categories.idHelp")}
-              required
-            />
-            <LocalizedField
-              name={`categories.${index}.name`}
-              label={t("admin.categories.name")}
-              required
-            />
-            <VisibilityFields prefix={`categories.${index}.`} />
-          </Card.Body>
-        </Card.Root>
-      ))}
-    </Stack>
+    <Button
+      variant={confirming ? "solid" : "ghost"}
+      colorPalette="red"
+      onClick={() => (confirming ? onRemove() : setConfirming(true))}
+      me="auto"
+    >
+      <LuTrash2 /> {confirming ? t("admin.confirmRemove") : label}
+    </Button>
   );
 }
 
-function ServicesSection() {
+function ServiceDrawer({
+  index,
+  isNew,
+  onClose,
+  onRemove,
+}: {
+  index: number;
+  isNew: boolean;
+  onClose: () => void;
+  onRemove: () => void;
+}) {
   const { t, i18n } = useTranslation();
-  const { control } = useFormContext<ServicesForm>();
-  const { fields, append, move, remove } = useFieldArray({
-    control,
-    name: "services",
-  });
+  const { control, getValues } = useFormContext<ServicesForm>();
   const categories = useWatch({ control, name: "categories" }) ?? [];
+  const zh = i18n.language === "zh-TW";
   const categoryOptions = [
     { value: "", label: t("admin.services.noCategory") },
     ...categories
       .filter((category) => category.id.trim())
       .map((category) => ({
         value: category.id.trim(),
-        label:
-          (i18n.language === "zh-TW" ? category.name.zh : "") ||
-          category.name.en ||
-          category.name.zh ||
-          category.id,
+        label: (zh ? category.name.zh : "") || category.name.en || category.name.zh || category.id,
       })),
   ];
   const iconOptions = [
@@ -308,105 +612,143 @@ function ServicesSection() {
     ...SERVICE_ICONS.map((icon) => ({ value: icon, label: icon })),
   ];
 
+  // A new service left empty goes away again.
+  const close = () => {
+    const service = getValues(`services.${index}`);
+    if (isNew && service && !service.url.trim() && !service.name.en.trim() && !service.name.zh.trim()) {
+      onRemove();
+      return;
+    }
+    onClose();
+  };
+
   return (
-    <Stack gap="3">
-      <TitleBar
-        level={2}
-        title={t("admin.services.title")}
-        description={t("admin.services.description")}
-        end={
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => append(emptyService())}
-          >
-            <LuPlus /> {t("admin.services.add")}
+    <EditDrawer
+      open
+      title={isNew ? t("admin.services.new") : t("admin.services.editTitle")}
+      onClose={close}
+      footer={
+        <>
+          <RemoveButton onRemove={onRemove} label={t("admin.services.remove")} />
+          <Button colorPalette="brand" onClick={close}>
+            {t("admin.done")}
           </Button>
-        }
+        </>
+      }
+    >
+      <TextField name={`services.${index}.url`} label={t("admin.services.url")} type="url" required />
+      <LocalizedField name={`services.${index}.name`} label={t("admin.services.name")} required />
+      <LocalizedField
+        name={`services.${index}.description`}
+        label={t("admin.services.serviceDescription")}
+        multiline
       />
-      {fields.length === 0 && (
-        <Text color="fg.muted">{t("admin.services.none")}</Text>
-      )}
-      {fields.map((field, index) => (
-        <Card.Root key={field.id} size="sm">
-          <Card.Body gap="3">
-            <HStack justify="space-between">
-              <ServiceHeading index={index} />
-              <MoveButtons
-                index={index}
-                count={fields.length}
-                move={move}
-                remove={remove}
-              />
-            </HStack>
-            <TextField
-              name={`services.${index}.url`}
-              label={t("admin.services.url")}
-              type="url"
-              required
-            />
-            <LocalizedField
-              name={`services.${index}.name`}
-              label={t("admin.services.name")}
-              required
-            />
-            <LocalizedField
-              name={`services.${index}.description`}
-              label={t("admin.services.serviceDescription")}
-              multiline
-            />
-            <LocalizedField
-              name={`services.${index}.note`}
-              label={t("admin.services.note")}
-              multiline
-            />
-            <SimpleGrid columns={{ base: 1, md: 3 }} gap="3" alignItems="end">
-              <SelectField
-                name={`services.${index}.category`}
-                label={t("admin.services.category")}
-                options={categoryOptions}
-              />
-              <SelectField
-                name={`services.${index}.icon`}
-                label={t("admin.services.icon")}
-                options={iconOptions}
-              />
-              <Controller
-                control={control}
-                name={`services.${index}.beta`}
-                render={({ field: beta }) => (
-                  <Field.Root>
-                    <Checkbox.Root
-                      checked={beta.value}
-                      onCheckedChange={(event) =>
-                        beta.onChange(event.checked === true)
-                      }
-                    >
-                      <Checkbox.HiddenInput onBlur={beta.onBlur} />
-                      <Checkbox.Control />
-                      <Checkbox.Label>
-                        {t("admin.services.beta")}
-                      </Checkbox.Label>
-                    </Checkbox.Root>
-                  </Field.Root>
-                )}
-              />
-            </SimpleGrid>
-            <VisibilityFields prefix={`services.${index}.`} />
-          </Card.Body>
-        </Card.Root>
-      ))}
-    </Stack>
+      <SelectField
+        name={`services.${index}.category`}
+        label={t("admin.services.category")}
+        options={categoryOptions}
+      />
+      <SelectField name={`services.${index}.icon`} label={t("admin.services.icon")} options={iconOptions} />
+      <VisibilityFields prefix={`services.${index}.`} />
+      <LocalizedField name={`services.${index}.note`} label={t("admin.services.note")} multiline />
+      <Controller
+        control={control}
+        name={`services.${index}.beta`}
+        render={({ field: beta }) => (
+          <Field.Root>
+            <Checkbox.Root checked={beta.value} onCheckedChange={(event) => beta.onChange(event.checked === true)}>
+              <Checkbox.HiddenInput onBlur={beta.onBlur} />
+              <Checkbox.Control />
+              <Checkbox.Label>{t("admin.services.beta")}</Checkbox.Label>
+            </Checkbox.Root>
+          </Field.Root>
+        )}
+      />
+    </EditDrawer>
   );
 }
 
-function ServiceHeading({ index }: { index: number }) {
+function CategoryDrawer({
+  index,
+  isNew,
+  originalId,
+  onClose,
+  onRemove,
+}: {
+  index: number;
+  isNew: boolean;
+  originalId: string;
+  onClose: () => void;
+  onRemove: () => void;
+}) {
   const { t } = useTranslation();
-  const name = useWatch<ServicesForm>({ name: `services.${index}.name` }) as
-    { en: string; zh: string } | undefined;
+  const { control, getValues, setValue, getFieldState } = useFormContext<ServicesForm>();
+  const english = useWatch({ control, name: `categories.${index}.name.en` });
+  const idTouched = useRef(false);
+
+  // A new category's ID follows its English heading until someone edits it.
+  useEffect(() => {
+    if (!isNew || idTouched.current || getFieldState(`categories.${index}.id`).isDirty) return;
+    const taken = getValues("categories")
+      .filter((_, i) => i !== index)
+      .map((category) => category.id.trim());
+    const id = uniqueCategoryId(categoryIdFrom(english ?? "") || "category", taken);
+    setValue(`categories.${index}.id`, id);
+  }, [english, isNew, index, getValues, setValue, getFieldState]);
+
+  /** Services follow their category when its ID changes, and lose it when it goes. */
+  const moveServices = (from: string, to: string) => {
+    if (!from || from === to) return;
+    getValues("services").forEach((service, i) => {
+      if (service.category.trim() === from) {
+        setValue(`services.${i}.category`, to, { shouldDirty: true });
+      }
+    });
+  };
+
+  const close = () => {
+    const category = getValues(`categories.${index}`);
+    if (isNew && category && !category.name.en.trim() && !category.name.zh.trim()) {
+      onRemove();
+      return;
+    }
+    moveServices(originalId, category?.id.trim() ?? "");
+    onClose();
+  };
+
   return (
-    <Text fontWeight="medium">
-      {name?.en || name?.zh || t("admin.services.untitled")}
-    </Text>
+    <EditDrawer
+      open
+      title={isNew ? t("admin.categories.new") : t("admin.categories.editTitle")}
+      onClose={close}
+      footer={
+        <>
+          <RemoveButton
+            onRemove={() => {
+              moveServices(originalId || getValues(`categories.${index}.id`).trim(), "");
+              onRemove();
+            }}
+            label={t("admin.categories.remove")}
+          />
+          <Button colorPalette="brand" onClick={close}>
+            {t("admin.done")}
+          </Button>
+        </>
+      }
+    >
+      <LocalizedField name={`categories.${index}.name`} label={t("admin.categories.name")} required />
+      <VisibilityFields prefix={`categories.${index}.`} />
+      <Box onInput={() => (idTouched.current = true)}>
+        <TextField
+          name={`categories.${index}.id`}
+          label={t("admin.categories.id")}
+          helper={t("admin.categories.idHelp")}
+          required
+        />
+      </Box>
+      <Text textStyle="sm" color="fg.muted">
+        {t("admin.categories.removeHelp")}
+      </Text>
+    </EditDrawer>
   );
 }

@@ -1,10 +1,10 @@
 import {
   Alert,
-  Badge,
+  Box,
   Button,
-  Card,
   Center,
   HStack,
+  IconButton,
   Spinner,
   Stack,
   Text,
@@ -24,7 +24,7 @@ import {
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { LuMegaphone, LuPencil, LuPlus, LuTrash2 } from "react-icons/lu";
+import { LuLink, LuMegaphone, LuPencil, LuPlus, LuTrash2 } from "react-icons/lu";
 
 import {
   NewsInputSchema,
@@ -35,7 +35,7 @@ import {
 import { useTokenSource } from "../integrations/api";
 import { adminApi, contentChanged } from "../integrations/content";
 import { localize } from "../services";
-import { LocalizedField, TextField, VisibilityFields } from "./fields";
+import { EditDrawer, LocalizedField, TextField, VisibilityBadge, VisibilityFields } from "./fields";
 import {
   formPath,
   newsFromForm,
@@ -94,34 +94,26 @@ export function NewsEditor() {
         title={t("admin.news.title")}
         description={t("admin.news.description")}
         end={
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setEditing("new")}
-            disabled={editing === "new"}
-          >
+          <Button size="sm" colorPalette="brand" onClick={() => setEditing("new")}>
             <LuPlus /> {t("admin.news.add")}
           </Button>
         }
       />
-      {editing === "new" && <NewsFormCard onDone={() => setEditing(null)} />}
-      {items.length === 0 && editing !== "new" && (
+      {items.length === 0 ? (
         <EmptyState icon={<LuMegaphone />} title={t("admin.news.none")} />
+      ) : (
+        <Stack gap="1" p="1" rounded="lg" borderWidth="1px" borderColor="border.muted" bg="bg.subtle">
+          {items.map((item) => (
+            <NewsRow key={item.id} item={item} onEdit={() => setEditing(item.id)} />
+          ))}
+        </Stack>
       )}
-      {items.map((item) =>
-        editing === item.id ? (
-          <NewsFormCard
-            key={item.id}
-            item={item}
-            onDone={() => setEditing(null)}
-          />
-        ) : (
-          <NewsRow
-            key={item.id}
-            item={item}
-            onEdit={() => setEditing(item.id)}
-          />
-        ),
+      {editing !== null && (
+        <NewsDrawer
+          key={editing}
+          item={editing === "new" ? undefined : items.find((item) => item.id === editing)}
+          onDone={() => setEditing(null)}
+        />
       )}
       {query.hasNextPage && (
         <Button
@@ -138,90 +130,55 @@ export function NewsEditor() {
 
 function NewsRow({ item, onEdit }: { item: AdminNews; onEdit: () => void }) {
   const { t, i18n } = useTranslation();
-  const tokens = useTokenSource();
-  const queryClient = useQueryClient();
-  const errorMessage = useApiErrorMessage();
-  const [confirming, setConfirming] = useState(false);
-  const remove = useMutation({
-    mutationFn: () => adminApi.deleteNews(tokens, item.id, item.version),
-    onSuccess: () => toaster.success({ title: t("admin.news.deleted") }),
-    onError: (error) => {
-      const conflict = isApiError(error, "version_conflict");
-      toaster.error({
-        title: conflict ? t("admin.conflict") : t("admin.saveFailed"),
-        description: conflict
-          ? t("admin.conflictDescription")
-          : errorMessage(error),
-      });
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
-      contentChanged();
-      void queryClient.invalidateQueries({ queryKey: ["content"] });
-    },
-  });
-
+  const text = localize(item.text, i18n.language);
   return (
-    <Card.Root size="sm">
-      <Card.Body>
-        <HStack justify="space-between" align="start" gap="3" wrap="wrap">
-          <Stack gap="1" minW="0" flex="1">
-            <HStack gap="2" wrap="wrap">
-              <Text textStyle="sm" color="fg.muted">
-                {item.date}
-              </Text>
-              <Badge variant="subtle">
-                {t(`admin.visibility.${item.visibility}`)}
-              </Badge>
-            </HStack>
-            <Text>{localize(item.text, i18n.language)}</Text>
-          </Stack>
-          {confirming ? (
-            <HStack gap="2">
-              <Button
-                size="sm"
-                colorPalette="red"
-                loading={remove.isPending}
-                onClick={() => remove.mutate()}
-              >
-                {t("admin.news.confirmDelete")}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setConfirming(false)}
-              >
-                {t("admin.cancel")}
-              </Button>
-            </HStack>
-          ) : (
-            <HStack gap="1">
-              <Button size="sm" variant="ghost" onClick={onEdit}>
-                <LuPencil /> {t("admin.edit")}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                colorPalette="red"
-                onClick={() => setConfirming(true)}
-              >
-                <LuTrash2 /> {t("admin.remove")}
-              </Button>
-            </HStack>
-          )}
-        </HStack>
-      </Card.Body>
-    </Card.Root>
+    <HStack
+      gap="3"
+      px="3"
+      py="2"
+      bg="bg"
+      rounded="md"
+      shadow="xs"
+      cursor="pointer"
+      borderWidth="1px"
+      borderColor="transparent"
+      _hover={{ borderColor: "border.emphasized" }}
+      onClick={onEdit}
+    >
+      <Text textStyle="sm" color="fg.muted" flexShrink="0" fontVariantNumeric="tabular-nums">
+        {item.date}
+      </Text>
+      <Text flex="1" minW="0" truncate>
+        {text}
+      </Text>
+      {item.url && (
+        <Box color="fg.muted" flexShrink="0" title={item.url}>
+          <LuLink />
+        </Box>
+      )}
+      <Box flexShrink="0">
+        <VisibilityBadge
+          visibility={item.visibility}
+          roles={(item.audience?.roles ?? []).join("\n")}
+          groups={(item.audience?.groups ?? []).join("\n")}
+        />
+      </Box>
+      <IconButton
+        size="xs"
+        variant="ghost"
+        aria-label={t("admin.news.edit", { text })}
+        onClick={(event) => {
+          event.stopPropagation();
+          onEdit();
+        }}
+      >
+        <LuPencil />
+      </IconButton>
+    </HStack>
   );
 }
 
-function NewsFormCard({
-  item,
-  onDone,
-}: {
-  item?: AdminNews;
-  onDone: () => void;
-}) {
+function NewsDrawer({ item, onDone }: { item?: AdminNews; onDone: () => void }) {
   const { t } = useTranslation();
   const tokens = useTokenSource();
   const queryClient = useQueryClient();
@@ -230,6 +187,16 @@ function NewsFormCard({
     defaultValues: newsToForm(item),
     resolver: schemaResolver(newsFromForm, NewsInputSchema),
   });
+  const changed = () => {
+    void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    contentChanged();
+    void queryClient.invalidateQueries({ queryKey: ["content"] });
+  };
+  const conflict = () => {
+    toaster.error({ title: t("admin.conflict"), description: t("admin.conflictDescription") });
+    void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    onDone();
+  };
 
   const save = useMutation({
     mutationFn: (input: NewsInput) =>
@@ -238,87 +205,76 @@ function NewsFormCard({
           adminApi.updateNews(
             tokens,
             item.id,
-            {
-              ...input,
-              url: input.url ?? null,
-              audience: input.audience ?? null,
-            },
+            { ...input, url: input.url ?? null, audience: input.audience ?? null },
             item.version,
           )
         : adminApi.createNews(tokens, input),
     onSuccess: () => {
       toaster.success({ title: t("admin.saved") });
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
-      contentChanged();
-      void queryClient.invalidateQueries({ queryKey: ["content"] });
+      changed();
       onDone();
     },
     onError: (error) => {
-      if (isApiError(error, "version_conflict")) {
-        toaster.error({
-          title: t("admin.conflict"),
-          description: t("admin.conflictDescription"),
-        });
-        void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
-        onDone();
-        return;
-      }
+      if (isApiError(error, "version_conflict")) return conflict();
       if (isApiError(error, "invalid_request")) {
         for (const field of (error.details.fields ?? []) as FieldError[]) {
-          form.setError(formPath(field.field) as never, {
-            type: field.code,
-            message: field.message,
-          });
+          form.setError(formPath(field.field) as never, { type: field.code, message: field.message });
         }
       }
-      toaster.error({
-        title: t("admin.saveFailed"),
-        description: errorMessage(error),
-      });
+      toaster.error({ title: t("admin.saveFailed"), description: errorMessage(error) });
     },
   });
+  const remove = useMutation({
+    mutationFn: () => adminApi.deleteNews(tokens, item!.id, item!.version),
+    onSuccess: () => {
+      toaster.success({ title: t("admin.news.deleted") });
+      changed();
+      onDone();
+    },
+    onError: (error) => {
+      if (isApiError(error, "version_conflict")) return conflict();
+      toaster.error({ title: t("admin.saveFailed"), description: errorMessage(error) });
+    },
+  });
+  const [confirming, setConfirming] = useState(false);
 
   return (
-    <Card.Root size="sm" borderColor="colorPalette.solid" colorPalette="brand">
-      <Card.Body>
-        <FormProvider {...form}>
-          <Stack asChild gap="3">
-            <form
-              noValidate
-              onSubmit={form.handleSubmit((input) => save.mutate(input))}
-            >
-              <LocalizedField
-                name="text"
-                label={t("admin.news.text")}
-                required
-                multiline
-              />
-              <HStack gap="3" align="start" wrap="wrap">
-                <TextField
-                  name="date"
-                  label={t("admin.news.date")}
-                  type="date"
-                  required
-                />
-                <TextField name="url" label={t("admin.news.url")} type="url" />
-              </HStack>
-              <VisibilityFields prefix="" />
-              <HStack gap="3">
-                <Button
-                  type="submit"
-                  colorPalette="brand"
-                  loading={save.isPending}
-                >
-                  {item ? t("admin.save") : t("admin.news.publish")}
-                </Button>
-                <Button variant="ghost" onClick={onDone}>
-                  {t("admin.cancel")}
-                </Button>
-              </HStack>
-            </form>
-          </Stack>
-        </FormProvider>
-      </Card.Body>
-    </Card.Root>
+    <FormProvider {...form}>
+      <EditDrawer
+        open
+        title={item ? t("admin.news.editTitle") : t("admin.news.new")}
+        onClose={onDone}
+        footer={
+          <>
+            {item && (
+              <Button
+                variant={confirming ? "solid" : "ghost"}
+                colorPalette="red"
+                me="auto"
+                loading={remove.isPending}
+                onClick={() => (confirming ? remove.mutate() : setConfirming(true))}
+              >
+                <LuTrash2 /> {confirming ? t("admin.confirmRemove") : t("admin.news.remove")}
+              </Button>
+            )}
+            <Button variant="ghost" onClick={onDone}>
+              {t("admin.cancel")}
+            </Button>
+            <Button type="submit" form="news-form" colorPalette="brand" loading={save.isPending}>
+              {item ? t("admin.save") : t("admin.news.publish")}
+            </Button>
+          </>
+        }
+      >
+        <Stack asChild gap="4">
+          <form id="news-form" noValidate onSubmit={form.handleSubmit((input) => save.mutate(input))}>
+            <LocalizedField name="text" label={t("admin.news.text")} required multiline />
+            <TextField name="date" label={t("admin.news.date")} type="date" required />
+            <TextField name="url" label={t("admin.news.url")} type="url" />
+            <VisibilityFields prefix="" />
+          </form>
+        </Stack>
+      </EditDrawer>
+    </FormProvider>
   );
 }

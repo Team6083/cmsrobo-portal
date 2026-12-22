@@ -82,7 +82,7 @@
     "moveDown": "Move down",
     "saved": "Saved",
     "saveFailed": "Couldn't save",
-    "fixErrors": "Fix the fields marked above.",
+    "fixErrors": "Some items need fixing: open the ones marked in red.",
     "conflict": "Someone else changed this first",
     "conflictDescription": "The latest version is loaded; make your change again.",
     "lang": {
@@ -97,7 +97,8 @@
       "groups": "Groups",
       "groupsHelp": "Full group paths, one per line, such as /members/mechanical. Members of subgroups count too.",
       "roles": "Roles",
-      "rolesHelp": "One per line: a realm role, or <client>:<role>. A realm role reaches the portal only once it is assigned to the portal client's dedicated scope; prefer groups."
+      "rolesHelp": "One per line: a realm role, or <client>:<role>. A realm role reaches the portal only once it is assigned to the portal client's dedicated scope; prefer groups.",
+      "restrictedNone": "Restricted, nobody named"
     },
     "categories": {
       "title": "Categories",
@@ -106,8 +107,17 @@
       "none": "No categories: services are listed without headings.",
       "item": "Category {{n}}",
       "id": "ID",
-      "idHelp": "Lowercase letters, digits and dashes; services name it.",
-      "name": "Heading"
+      "idHelp": "Lowercase letters, digits and dashes. Made from the English heading; change it only if you need to.",
+      "name": "Heading",
+      "new": "New category",
+      "editTitle": "Edit category",
+      "edit": "Edit category {{name}}",
+      "moveUp": "Move category {{name}} up",
+      "moveDown": "Move category {{name}} down",
+      "untitled": "New category",
+      "empty": "No services yet: drag one here, or add one with +.",
+      "remove": "Delete category",
+      "removeHelp": "Deleting a category moves its services to Other; nothing is saved until you press Save."
     },
     "services": {
       "title": "Services",
@@ -123,7 +133,16 @@
       "noCategory": "None (listed under Other)",
       "icon": "Icon",
       "defaultIcon": "Default (link)",
-      "beta": "Still being tested (beta)"
+      "beta": "Still being tested (beta)",
+      "hint": "Drag a service by its handle to reorder it or move it to another category. Click a row to edit it. Nothing is saved until you press Save.",
+      "other": "Other (no category)",
+      "addTo": "Add a service to {{name}}",
+      "edit": "Edit {{name}}",
+      "editTitle": "Edit service",
+      "new": "New service",
+      "noUrl": "No address yet",
+      "remove": "Delete service",
+      "otherEmpty": "Services with no category are listed here, under Other."
     },
     "news": {
       "title": "News",
@@ -136,7 +155,11 @@
       "url": "Link",
       "publish": "Publish",
       "confirmDelete": "Delete it",
-      "deleted": "Deleted"
+      "deleted": "Deleted",
+      "new": "New news",
+      "editTitle": "Edit news",
+      "edit": "Edit {{text}}",
+      "remove": "Delete"
     },
     "fieldErrors": {
       "required": "Required.",
@@ -146,6 +169,11 @@
       "duplicate": "Another one already uses this.",
       "not_found": "Doesn't exist.",
       "unknown_field": "Not a known field."
-    }
+    },
+    "done": "Done",
+    "unsaved": "You have unsaved changes.",
+    "needsFix": "Needs fixing",
+    "confirmRemove": "Click again to delete",
+    "dragHandle": "Drag {{name}} to reorder"
   }
 }

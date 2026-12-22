@@ -1,8 +1,11 @@
 import {
+  Badge,
+  CloseButton,
+  Drawer,
   Field,
   Input,
   NativeSelect,
-  SimpleGrid,
+  Portal,
   Stack,
   Textarea,
 } from "@chakra-ui/react";
@@ -59,7 +62,7 @@ export function TextField({
   );
 }
 
-/** English and Chinese side by side; one alone shows in every language. */
+/** English and Chinese, one above the other; one alone shows in every language. */
 export function LocalizedField({
   name,
   label,
@@ -69,7 +72,7 @@ export function LocalizedField({
   const { t } = useTranslation();
   const { register } = useFormContext();
   return (
-    <SimpleGrid columns={{ base: 1, md: 2 }} gap="3">
+    <Stack gap="3">
       {(["en", "zh"] as const).map((lang) => (
         <LocalizedBox
           key={lang}
@@ -84,7 +87,7 @@ export function LocalizedField({
           register={register}
         />
       ))}
-    </SimpleGrid>
+    </Stack>
   );
 }
 
@@ -161,7 +164,7 @@ export function VisibilityFields<F extends FieldValues>({
         }))}
       />
       {visibility === "restricted" && (
-        <SimpleGrid columns={{ base: 1, md: 2 }} gap="3">
+        <Stack gap="3">
           <MultiLineField
             name={`${prefix}groups`}
             label={t("admin.visibility.groups")}
@@ -172,7 +175,7 @@ export function VisibilityFields<F extends FieldValues>({
             label={t("admin.visibility.roles")}
             helper={t("admin.visibility.rolesHelp")}
           />
-        </SimpleGrid>
+        </Stack>
       )}
     </Stack>
   );
@@ -188,5 +191,91 @@ function MultiLineField({ name, label, helper }: FieldProps) {
       {helper && <Field.HelperText>{helper}</Field.HelperText>}
       {error && <Field.ErrorText>{error}</Field.ErrorText>}
     </Field.Root>
+  );
+}
+
+/** Who may see an item, as a short badge for a list row. */
+export function VisibilityBadge({
+  visibility,
+  roles,
+  groups,
+}: {
+  visibility: string;
+  roles: string;
+  groups: string;
+}) {
+  const { t } = useTranslation();
+  if (visibility === "public") {
+    return (
+      <Badge variant="subtle" colorPalette="gray">
+        {t("admin.visibility.public")}
+      </Badge>
+    );
+  }
+  if (visibility === "signed_in") {
+    return (
+      <Badge variant="subtle" colorPalette="blue">
+        {t("admin.visibility.signed_in")}
+      </Badge>
+    );
+  }
+  const names = [...groups.split(/[\n,]/), ...roles.split(/[\n,]/)]
+    .map((name) => name.trim())
+    .filter(Boolean);
+  if (names.length === 0) {
+    return (
+      <Badge variant="subtle" colorPalette="red">
+        {t("admin.visibility.restrictedNone")}
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="subtle" colorPalette="orange" title={names.join("\n")}>
+      {names[0]}
+      {names.length > 1 && ` +${names.length - 1}`}
+    </Badge>
+  );
+}
+
+/** A side panel for editing one item; closing it keeps what was typed. */
+export function EditDrawer({
+  open,
+  title,
+  onClose,
+  footer,
+  children,
+}: {
+  open: boolean;
+  title: ReactNode;
+  onClose: () => void;
+  footer?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Drawer.Root
+      open={open}
+      onOpenChange={(event) => {
+        if (!event.open) onClose();
+      }}
+      size={{ base: "full", md: "md" }}
+    >
+      <Portal>
+        <Drawer.Backdrop />
+        <Drawer.Positioner>
+          <Drawer.Content>
+            <Drawer.Header>
+              <Drawer.Title>{title}</Drawer.Title>
+            </Drawer.Header>
+            <Drawer.Body>
+              <Stack gap="4">{children}</Stack>
+            </Drawer.Body>
+            {footer && <Drawer.Footer>{footer}</Drawer.Footer>}
+            <Drawer.CloseTrigger asChild>
+              <CloseButton size="sm" />
+            </Drawer.CloseTrigger>
+          </Drawer.Content>
+        </Drawer.Positioner>
+      </Portal>
+    </Drawer.Root>
   );
 }

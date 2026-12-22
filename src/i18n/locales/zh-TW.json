@@ -82,7 +82,7 @@
     "moveDown": "下移",
     "saved": "已儲存",
     "saveFailed": "儲存失敗",
-    "fixErrors": "請修正上面標示的欄位。",
+    "fixErrors": "有項目需要修正，請打開標紅的項目。",
     "conflict": "有人先改過了",
     "conflictDescription": "已載入最新版本，請再改一次。",
     "lang": {
@@ -97,7 +97,8 @@
       "groups": "群組",
       "groupsHelp": "群組的完整路徑，一行一個，例如 /members/mechanical。子群組的成員也算。",
       "roles": "角色",
-      "rolesHelp": "一行一個：realm role，或 <client>:<role>。realm role 要先指派到 portal client 的 dedicated scope 才會出現在 token 裡，建議優先用群組。"
+      "rolesHelp": "一行一個：realm role，或 <client>:<role>。realm role 要先指派到 portal client 的 dedicated scope 才會出現在 token 裡，建議優先用群組。",
+      "restrictedNone": "限定，但還沒指定誰"
     },
     "categories": {
       "title": "分類",
@@ -106,8 +107,17 @@
       "none": "沒有分類：服務會直接列出，不加標題。",
       "item": "分類 {{n}}",
       "id": "ID",
-      "idHelp": "小寫英文、數字和連字號；服務用它指定分類。",
-      "name": "標題"
+      "idHelp": "小寫英文、數字和連字號。會從英文標題自動產生，沒必要不用改。",
+      "name": "標題",
+      "new": "新增分類",
+      "editTitle": "編輯分類",
+      "edit": "編輯分類「{{name}}」",
+      "moveUp": "把分類「{{name}}」上移",
+      "moveDown": "把分類「{{name}}」下移",
+      "untitled": "新分類",
+      "empty": "還沒有服務：把服務拖到這裡，或按 + 新增。",
+      "remove": "刪除分類",
+      "removeHelp": "刪除分類後，底下的服務會移到「其他」；按「儲存」前都不會生效。"
     },
     "services": {
       "title": "服務",
@@ -123,7 +133,16 @@
       "noCategory": "無（列在「其他」）",
       "icon": "圖示",
       "defaultIcon": "預設（連結）",
-      "beta": "還在測試（beta）"
+      "beta": "還在測試（beta）",
+      "hint": "拖曳服務左邊的把手可以調整順序，或移到別的分類；點一列就能編輯。按「儲存」前都不會生效。",
+      "other": "其他（未分類）",
+      "addTo": "在「{{name}}」新增服務",
+      "edit": "編輯「{{name}}」",
+      "editTitle": "編輯服務",
+      "new": "新增服務",
+      "noUrl": "還沒填網址",
+      "remove": "刪除服務",
+      "otherEmpty": "沒有分類的服務會列在這裡，首頁上顯示在「其他」。"
     },
     "news": {
       "title": "公告",
@@ -136,7 +155,11 @@
       "url": "連結",
       "publish": "發布",
       "confirmDelete": "確定刪除",
-      "deleted": "已刪除"
+      "deleted": "已刪除",
+      "new": "新增公告",
+      "editTitle": "編輯公告",
+      "edit": "編輯「{{text}}」",
+      "remove": "刪除"
     },
     "fieldErrors": {
       "required": "必填。",
@@ -146,6 +169,11 @@
       "duplicate": "已經有其他項目用了這個值。",
       "not_found": "不存在。",
       "unknown_field": "不認得這個欄位。"
-    }
+    },
+    "done": "完成",
+    "unsaved": "有尚未儲存的修改。",
+    "needsFix": "需要修正",
+    "confirmRemove": "再按一次刪除",
+    "dragHandle": "拖曳「{{name}}」調整順序"
   }
 }

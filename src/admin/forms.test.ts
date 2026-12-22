@@ -1,7 +1,15 @@
 import { NewsInputSchema, ServicesDocumentSchema, fieldErrors } from "../content-schema";
 import {
+  categoryIdFrom,
+  emptyCategory,
   emptyService,
   formPath,
+  groupedIndexes,
+  groupKeys,
+  moveService,
+  NO_CATEGORY,
+  uniqueCategoryId,
+  type ServiceForm,
   newsFromForm,
   newsToForm,
   servicesFromForm,
@@ -84,5 +92,55 @@ describe("field errors", () => {
     expect(result.success).toBe(false);
     const errors = toFormErrors(fieldErrors(result.error!));
     expect(errors).toHaveProperty("roles");
+  });
+});
+
+describe("moving services between categories", () => {
+  const service = (name: string, category = ""): ServiceForm => ({ ...emptyService(), url: `https://${name}.test/`, name: { en: name, zh: "" }, category });
+  const categories = [
+    { ...emptyCategory(), id: "daily" },
+    { ...emptyCategory(), id: "build" },
+  ];
+  const keys = groupKeys(categories);
+  const names = (list: ServiceForm[]) => list.map((s) => `${s.name.en}:${s.category || "-"}`);
+
+  it("groups services in category order, then those with none or an unknown one", () => {
+    const list = [service("a", "build"), service("b"), service("c", "daily"), service("d", "gone")];
+    expect(keys).toEqual(["daily", "build", NO_CATEGORY]);
+    expect(Object.fromEntries(groupedIndexes(list, keys))).toEqual({ daily: [2], build: [0], [NO_CATEGORY]: [1, 3] });
+  });
+
+  it("reorders within a category and lists everything in group order", () => {
+    const list = [service("a", "daily"), service("b", "build"), service("c", "daily")];
+    expect(names(moveService(list, keys, { group: "daily", index: 1 }, { group: "daily", index: 0 }))).toEqual([
+      "c:daily",
+      "a:daily",
+      "b:build",
+    ]);
+  });
+
+  it("moves to another category, taking its ID, or to none, or to a group's end", () => {
+    const list = [service("a", "daily"), service("b", "build")];
+    expect(names(moveService(list, keys, { group: "daily", index: 0 }, { group: "build", index: 0 }))).toEqual([
+      "a:build",
+      "b:build",
+    ]);
+    expect(names(moveService(list, keys, { group: "build", index: 0 }, { group: NO_CATEGORY }))).toEqual([
+      "a:daily",
+      "b:-",
+    ]);
+    expect(names(moveService(list, keys, { group: "daily", index: 0 }, { group: "build" }))).toEqual(["b:build", "a:build"]);
+  });
+
+  it("leaves the list alone for a position that isn't there", () => {
+    const list = [service("a", "daily")];
+    expect(moveService(list, keys, { group: "build", index: 0 }, { group: "daily" })).toBe(list);
+  });
+
+  it("makes category IDs from headings, unique in the list", () => {
+    expect(categoryIdFrom(" Build & Ship! ")).toBe("build-ship");
+    expect(categoryIdFrom("日常")).toBe("");
+    expect(uniqueCategoryId("build", ["build", "build-2"])).toBe("build-3");
+    expect(uniqueCategoryId("", [])).toBe("category");
   });
 });

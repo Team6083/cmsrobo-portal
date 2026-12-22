@@ -229,3 +229,67 @@ export function schemaResolver<F extends FieldValues, S extends z.ZodType>(
     };
   };
 }
+
+// ---- The services list: grouped by category, as the home page shows it ----
+
+/** The group of services with no category, or one that names no category. */
+export const NO_CATEGORY = "__none__";
+
+/** The groups in the order they show: each category's ID, then no category. */
+export function groupKeys(categories: CategoryForm[]): string[] {
+  const ids = categories.map((category) => category.id.trim()).filter(Boolean);
+  return [...new Set(ids), NO_CATEGORY];
+}
+
+/** The services' indexes in each group, in list order. */
+export function groupedIndexes(services: ServiceForm[], keys: string[]): Map<string, number[]> {
+  const groups = new Map(keys.map((key) => [key, [] as number[]]));
+  services.forEach((service, index) => {
+    const id = service.category.trim();
+    (groups.get(id) ?? groups.get(NO_CATEGORY)!).push(index);
+  });
+  return groups;
+}
+
+/**
+ * The services after moving one, given by its group and position there, to a
+ * position in a group (its end without one). The list comes back in group
+ * order, and the moved service takes its new group's category.
+ */
+export function moveService(
+  services: ServiceForm[],
+  keys: string[],
+  from: { group: string; index: number },
+  to: { group: string; index?: number },
+): ServiceForm[] {
+  const groups = groupedIndexes(services, keys);
+  const source = groups.get(from.group);
+  const target = groups.get(to.group);
+  if (!source || !target || from.index < 0 || from.index >= source.length) return services;
+  const [moved] = source.splice(from.index, 1);
+  target.splice(Math.min(to.index ?? target.length, target.length), 0, moved);
+  return keys.flatMap((key) =>
+    groups.get(key)!.map((index) =>
+      index === moved ? { ...services[index], category: key === NO_CATEGORY ? "" : key } : services[index],
+    ),
+  );
+}
+
+/** A category ID from its English heading: lowercase letters, digits and dashes. */
+export function categoryIdFrom(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+}
+
+/** An ID no category in the list has yet, starting from a wanted one. */
+export function uniqueCategoryId(wanted: string, taken: string[]): string {
+  const base = wanted || "category";
+  if (!taken.includes(base)) return base;
+  for (let n = 2; ; n += 1) {
+    if (!taken.includes(`${base}-${n}`)) return `${base}-${n}`;
+  }
+}

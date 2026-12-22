@@ -21,6 +21,8 @@
   },
   "dependencies": {
     "@chakra-ui/react": "^3.38.0",
+    "@dnd-kit/dom": "^0.5.4",
+    "@dnd-kit/react": "^0.5.4",
     "@hookform/resolvers": "^7.0.24",
     "@react-router/node": "^8.5.5",
     "@tanstack/react-query": "^5.108.9",
