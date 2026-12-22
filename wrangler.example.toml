@@ -69,10 +69,12 @@ APP_COMMIT = "0000000000000000000000000000000000000000"
 [previews]
 vars = { OIDC_ISSUER = "https://keycloak.example.org/realms/example", OIDC_AUDIENCE = "cmsrobo-portal-api", ADMIN_ROLES = "cmsrobo-portal-api:admin" }
 
+# Generated from the same D1_DATABASE_ID: a Preview build's own build
+# variables name the Previews' D1.
 [[previews.d1_databases]]
 binding = "DB"
-database_name = "cmsrobo-portal-preview"
-database_id = "REPLACE_WITH_PREVIEW_D1_DATABASE_ID"
+database_name = "cmsrobo-portal"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
 [[previews.ratelimits]]

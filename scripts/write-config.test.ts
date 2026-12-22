@@ -41,8 +41,6 @@ function run(env: Record<string, string>) {
       WORKERS_DEV: "",
       D1_DATABASE_ID: "",
       D1_DATABASE_NAME: "",
-      PREVIEW_D1_DATABASE_ID: "",
-      PREVIEW_D1_DATABASE_NAME: "",
       ADMIN_ROLES: "",
       ALLOWED_ROLES: "",
       OIDC_CLOCK_SKEW: "",
@@ -60,7 +58,6 @@ const readJsonc = (path: string) => JSON.parse(read(path).replace(/^\/\/.*\n/gm,
 const WORKERS_BUILD = {
   WORKERS_CI: "1",
   D1_DATABASE_ID: "11111111-1111-1111-1111-111111111111",
-  PREVIEW_D1_DATABASE_ID: "22222222-2222-2222-2222-222222222222",
   ADMIN_ROLES: "cmsrobo-portal-api:admin",
 };
 
@@ -96,16 +93,15 @@ describe("write-config", () => {
     expect(wrangler.vars.OIDC_AUDIENCE).toBe("cmsrobo-portal-api");
   });
 
-  it("gives Previews their own database, settings and rate limit counters", () => {
+  it("gives Previews this build's database and settings, with rate limit counters of their own", () => {
     const result = run({ ...WORKERS_BUILD, APP_CONFIG: JSON.stringify(config), ALLOWED_ROLES: "member" });
     expect(result.status).toBe(0);
     const wrangler = readJsonc("wrangler.jsonc");
     expect(wrangler.d1_databases).toEqual([
       expect.objectContaining({ binding: "DB", database_id: WORKERS_BUILD.D1_DATABASE_ID }),
     ]);
-    expect(wrangler.previews.d1_databases).toEqual([
-      expect.objectContaining({ binding: "DB", database_id: WORKERS_BUILD.PREVIEW_D1_DATABASE_ID }),
-    ]);
+    // A Preview build's own build variables name the Previews' D1.
+    expect(wrangler.previews.d1_databases).toEqual(wrangler.d1_databases);
     expect(wrangler.vars.ADMIN_ROLES).toBe("cmsrobo-portal-api:admin");
     expect(wrangler.vars.ALLOWED_ROLES).toBe("member");
     // Previews take no settings from production: they need their own copy.
@@ -115,28 +111,15 @@ describe("write-config", () => {
     const production = ids(wrangler.ratelimits);
     const previews = ids(wrangler.previews.ratelimits);
     expect(new Set([...production, ...previews]).size).toBe(production.length + previews.length);
-
-    const migrations = readJsonc("wrangler.preview-migrations.jsonc");
-    expect(migrations.d1_databases[0].database_id).toBe(WORKERS_BUILD.PREVIEW_D1_DATABASE_ID);
   });
 
   it("fails a Workers Builds build without the Worker's variables", () => {
     const result = run({ WORKERS_CI: "1", APP_CONFIG: JSON.stringify(config) });
     expect(result.status).toBe(1);
-    for (const name of ["D1_DATABASE_ID", "PREVIEW_D1_DATABASE_ID", "ADMIN_ROLES"]) {
+    for (const name of ["D1_DATABASE_ID", "ADMIN_ROLES"]) {
       expect(result.stderr).toContain(`${name} is not set`);
     }
     expect(existsSync(join(dir, "build/client/config.json"))).toBe(false);
-  });
-
-  it("refuses to let Previews write to the production database", () => {
-    const result = run({
-      ...WORKERS_BUILD,
-      APP_CONFIG: JSON.stringify(config),
-      PREVIEW_D1_DATABASE_ID: WORKERS_BUILD.D1_DATABASE_ID,
-    });
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain("PREVIEW_D1_DATABASE_ID must name another D1");
   });
 
   it("refuses roles that aren't <role> or <client-id>:<role>", () => {

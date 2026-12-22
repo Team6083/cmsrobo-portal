@@ -45,15 +45,13 @@ The origins of every `apis.<name>.baseUrl` and of `oidc.authority` are added to 
 | `WORKERS_DEV` | no | `false`, `0` or `off` sets `workers_dev: false` in the generated `wrangler.jsonc`, turning off the `*.workers.dev` URL. Default: on. |
 | `PREVIEW_URLS` | no | `false`, `0` or `off` sets `preview_urls: false` in the generated `wrangler.jsonc`, so Previews get no URL. Default: on, also when `WORKERS_DEV` turns the `*.workers.dev` URL off. |
 | `VITE_BASE_PATH` | no | Base path, only when the app is served under a sub-path. Default `/`. |
-| `D1_DATABASE_ID` | on Workers Builds | The production D1 database's id. |
+| `D1_DATABASE_ID` | on Workers Builds | The D1 database's id: production's in the production build variables, the Previews' in the Preview build variables. Never production's for Previews, or a branch writes to production data. |
 | `D1_DATABASE_NAME` | no | Its name, for `wrangler d1` commands. Default `cmsrobo-portal`. |
-| `PREVIEW_D1_DATABASE_ID` | on Workers Builds | The Previews' D1 database's id; must differ from `D1_DATABASE_ID`, so a branch never writes to production data. |
-| `PREVIEW_D1_DATABASE_NAME` | no | Its name. Default `cmsrobo-portal-preview`. |
 | `ADMIN_ROLES`, `ALLOWED_ROLES`, `OIDC_CLOCK_SKEW`, `OIDC_GROUPS_CLAIM`, `LOG_LEVEL` | see below | Copied into the Worker's settings. |
 
 ### Worker settings
 
-The build writes these into `wrangler.jsonc` as the Worker's `vars`, the same for production and Previews. A Worker missing a required one answers every API request with `500 config_error`.
+The build writes these into `wrangler.jsonc` as the Worker's `vars`, for production and Previews alike, from that build's build variables. A Worker missing a required one answers every API request with `500 config_error`.
 
 | Setting | Required | Description |
 | --- | --- | --- |

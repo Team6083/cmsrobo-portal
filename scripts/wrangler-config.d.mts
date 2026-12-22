@@ -16,7 +16,6 @@ export declare function wranglerConfig(options: {
   previewUrls: boolean;
   assetsDirectory: string;
   database: Database;
-  previewDatabase: Database;
   vars: Record<string, string>;
 }): {
   $schema: string;
@@ -30,13 +29,6 @@ export declare function wranglerConfig(options: {
   ratelimits: RateLimit[];
   vars: Record<string, string>;
   previews: { d1_databases: D1[]; ratelimits: RateLimit[]; vars: Record<string, string> };
-};
-
-export declare function previewMigrationsConfig(options: { name: string; previewDatabase: Database }): {
-  $schema: string;
-  name: string;
-  compatibility_date: string;
-  d1_databases: D1[];
 };
 
 export declare function generated(config: unknown, script: string): string;

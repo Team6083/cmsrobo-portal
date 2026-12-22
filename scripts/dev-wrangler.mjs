@@ -22,7 +22,6 @@ const config = wranglerConfig({
   previewUrls: false,
   assetsDirectory: "./build/client",
   database: local,
-  previewDatabase: local,
   vars: {
     OIDC_ISSUER: oidc?.authority ?? "",
     OIDC_AUDIENCE,

@@ -23,7 +23,7 @@ APP_CONFIG="$(cat config.local.json)" npm run build:cloudflare
 - The build embeds its commit and writes it to `version.json`, so open pages can tell when a newer version is deployed. The commit is `VITE_APP_COMMIT`, else `WORKERS_CI_COMMIT_SHA` (set by Cloudflare Workers Builds), else `git rev-parse HEAD`; a production build without one fails. The footer shows the version from `VITE_APP_VERSION`, else from a `vX.Y.Z` tag on the built commit (Workers Builds clones without tags, so there it asks `origin` with `git ls-remote`), else the commit. See `scripts/build-env.ts`.
 - `scripts/write-config.mjs` runs after the build. It validates `APP_CONFIG` and writes `build/client/config.json`, `build/client/_headers` (CSP, security headers, caching) and `wrangler.jsonc`. An invalid `APP_CONFIG` fails the build. Without `APP_CONFIG`, no `config.json` is written and the deployer provides one, except on Workers Builds, where a missing `APP_CONFIG` fails the build.
 - `write-config.mjs` also writes `build/client/manifest.webmanifest`, the web app manifest that makes the portal installable, named `Portal · <orgName>` from `APP_CONFIG` and scoped to `VITE_BASE_PATH`. See [Installing as an app](#installing-as-an-app).
-- `wrangler.jsonc` and `wrangler.preview-migrations.jsonc` are generated and not committed. To change the Workers compatibility date, edit `COMPATIBILITY_DATE` in `scripts/wrangler-config.mjs`, update `wrangler.example.toml`, run `npm run types:worker` and test.
+- `wrangler.jsonc` is generated and not committed. To change the Workers compatibility date, edit `COMPATIBILITY_DATE` in `scripts/wrangler-config.mjs`, update `wrangler.example.toml`, run `npm run types:worker` and test.
 - `APP_CONFIG` holds deployment settings only. Workers Builds caps a build variable at 5 KB, which is why the services and news moved to D1.
 
 ## Deployment
@@ -42,7 +42,7 @@ Set up the Worker once in Cloudflare (Workers & Pages → Create → Import a re
 | Preview command | `npm run deploy:preview` |
 | Root directory | `/` |
 | Build variable `APP_CONFIG` (secret) | The whole `config.json` ([docs/configuration.md](docs/configuration.md)) |
-| Build variables `D1_DATABASE_ID`, `PREVIEW_D1_DATABASE_ID` | Two D1 databases, one for production and one for every Preview ([docs/configuration.md](docs/configuration.md#build-time-environment-variables)) |
+| Build variable `D1_DATABASE_ID` | The production D1 database; the Preview build variables name a second one, shared by every Preview ([docs/configuration.md](docs/configuration.md#build-time-environment-variables)) |
 | Build variable `ADMIN_ROLES` | Who may manage the home page, e.g. `cmsrobo-portal-api:admin` |
 | Build variable `NODE_VERSION` | The major version in `package.json` `engines` |
 | Build variable `WORKERS_DEV` | `false` to turn off the `*.workers.dev` URL once the portal's domain is attached; on when unset |
@@ -51,9 +51,9 @@ Set up the Worker once in Cloudflare (Workers & Pages → Create → Import a re
 
 ### Previews
 
-Every push to a branch other than `release` builds a [Preview](https://developers.cloudflare.com/workers/previews/) with `npm run deploy:preview`, which migrates the Previews' D1 and runs `wrangler preview`, at `<preview name>-<worker name>.<subdomain>.workers.dev`; the build log gives the URL. Previews inherit no bindings, so the generated `wrangler.jsonc` gives them their own `previews` block: the Previews' D1, rate limit namespaces of their own, and the same settings.
+Every push to a branch other than `release` builds a [Preview](https://developers.cloudflare.com/workers/previews/) with `npm run deploy:preview`, which migrates the D1 its build variables name and runs `wrangler preview`, at `<preview name>-<worker name>.<subdomain>.workers.dev`; the build log gives the URL. Previews inherit no bindings, so the generated `wrangler.jsonc` gives them their own `previews` block: the same D1 and settings, from the Preview build's variables, and rate limit namespaces of their own. `wrangler deploy` doesn't read that block.
 
-- A Preview is built with the same build variables as production, so it uses the same `APP_CONFIG`: the same Keycloak client and the same APIs. All Previews share one D1, apart from production's: content edited on a Preview shows only on Previews. A migration on a branch changes that shared database, so keep migrations backwards compatible.
+- Previews are built with the Preview build variables, not production's: they need `APP_CONFIG`, `ADMIN_ROLES` and the rest there too, and `D1_DATABASE_ID` there must name the Previews' D1, never production's. All Previews share that one D1: content edited on a Preview shows only on Previews. A migration on a branch changes that shared database, so keep migrations backwards compatible.
 - Preview URLs are public, like the portal. Put them behind Cloudflare Access if the branch's work shouldn't be seen.
 - Sign-in on a Preview needs its `/auth/callback` URL in the Keycloak client's redirect URIs and its origin in the web origins and in the CORS settings of every API a widget calls ([docs/keycloak.md](docs/keycloak.md)). Without it, the Preview shows the public home page and sign-in fails.
 

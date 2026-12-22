@@ -10,7 +10,6 @@
 /config.local.json
 /old-config.local.json
 /wrangler.jsonc
-/wrangler.preview-migrations.jsonc
 /wrangler.dev.jsonc
 /.dev.vars
 /.wrangler/

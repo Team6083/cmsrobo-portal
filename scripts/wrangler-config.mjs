@@ -49,11 +49,11 @@ const d1 = (database) => [
  * @param {boolean} options.workersDev
  * @param {boolean} options.previewUrls
  * @param {string} options.assetsDirectory
- * @param {{name: string, id: string}} options.database production D1
- * @param {{name: string, id: string}} options.previewDatabase Previews' D1
+ * @param {{name: string, id: string}} options.database this build's D1: production's
+ *   in a production build, the Previews' in a Preview build
  * @param {Record<string, string>} options.vars the Worker's settings
  */
-export function wranglerConfig({ name, workersDev, previewUrls, assetsDirectory, database, previewDatabase, vars }) {
+export function wranglerConfig({ name, workersDev, previewUrls, assetsDirectory, database, vars }) {
   return {
     $schema: "node_modules/wrangler/config-schema.json",
     name,
@@ -72,23 +72,15 @@ export function wranglerConfig({ name, workersDev, previewUrls, assetsDirectory,
     d1_databases: d1(database),
     ratelimits: ratelimits(0),
     vars,
-    // Previews inherit none of the above: they get their own D1 and rate
-    // limit namespaces, so a branch never writes to production data.
+    // Previews inherit none of the above, so they get it again with rate
+    // limit namespaces of their own. Only `wrangler preview` reads this
+    // block; a Preview build's own build variables point D1_DATABASE_ID at
+    // the Previews' D1, so a branch never writes to production data.
     previews: {
-      d1_databases: d1(previewDatabase),
+      d1_databases: d1(database),
       ratelimits: ratelimits(PREVIEW_ID_OFFSET),
       vars,
     },
-  };
-}
-
-/** What `wrangler d1 migrations apply` reads to migrate the Previews' D1. */
-export function previewMigrationsConfig({ name, previewDatabase }) {
-  return {
-    $schema: "node_modules/wrangler/config-schema.json",
-    name,
-    compatibility_date: COMPATIBILITY_DATE,
-    d1_databases: d1(previewDatabase),
   };
 }
 

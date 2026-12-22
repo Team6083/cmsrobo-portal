@@ -23,7 +23,6 @@ const built = wranglerConfig({
   previewUrls: true,
   assetsDirectory: "./build/client",
   database: { name: "portal", id: "1" },
-  previewDatabase: { name: "portal-preview", id: "2" },
   vars: { OIDC_ISSUER: "https://auth.example.org/realms/x" },
 });
 

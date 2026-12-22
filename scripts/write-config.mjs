@@ -10,13 +10,12 @@
 //                             D1, rate limits and settings, and the same for
 //                             Previews (not committed; WORKER_NAME,
 //                             WORKERS_DEV, PREVIEW_URLS, D1_DATABASE_ID,
-//                             PREVIEW_D1_DATABASE_ID, ADMIN_ROLES, ...)
-//   wrangler.preview-migrations.jsonc
-//                             the Previews' D1, for `npm run deploy:preview`
+//                             ADMIN_ROLES, ...)
 //
 // Any invalid value fails the build, and so does a missing APP_CONFIG,
-// D1_DATABASE_ID, PREVIEW_D1_DATABASE_ID or ADMIN_ROLES on Cloudflare Workers
-// Builds (WORKERS_CI is set).
+// D1_DATABASE_ID or ADMIN_ROLES on Cloudflare Workers Builds (WORKERS_CI is
+// set). Production and Previews have build variables of their own, so
+// D1_DATABASE_ID names production's D1 in one and the Previews' in the other.
 
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -28,7 +27,6 @@ import { resolveCommit, resolveVersion } from "./build-env.ts";
 import {
   generated,
   OIDC_AUDIENCE,
-  previewMigrationsConfig,
   wranglerConfig,
 } from "./wrangler-config.mjs";
 
@@ -187,13 +185,6 @@ function readWorkerSettings() {
   };
 
   const database = { name: value("D1_DATABASE_NAME") ?? "cmsrobo-portal", id: required("D1_DATABASE_ID") };
-  const previewDatabase = {
-    name: value("PREVIEW_D1_DATABASE_NAME") ?? "cmsrobo-portal-preview",
-    id: required("PREVIEW_D1_DATABASE_ID"),
-  };
-  if (database.id && database.id === previewDatabase.id) {
-    issues.push("PREVIEW_D1_DATABASE_ID must name another D1 than D1_DATABASE_ID: Previews must not write to production data");
-  }
   required("ADMIN_ROLES");
   const commit = resolveCommit(process.env);
   const vars = {
@@ -211,7 +202,7 @@ function readWorkerSettings() {
     if (value(name)) vars[name] = value(name);
   }
   if (issues.length > 0) fail(issues, "the Worker's build variables are invalid");
-  return { database, previewDatabase, vars };
+  return { database, vars };
 }
 
 const wrangler = wranglerConfig({
@@ -223,8 +214,3 @@ const wrangler = wranglerConfig({
 });
 writeFileSync("wrangler.jsonc", generated(wrangler, "scripts/write-config.mjs"));
 console.log("write-config: wrote wrangler.jsonc");
-writeFileSync(
-  "wrangler.preview-migrations.jsonc",
-  generated(previewMigrationsConfig({ name: WORKER_NAME, ...worker }), "scripts/write-config.mjs"),
-);
-console.log("write-config: wrote wrangler.preview-migrations.jsonc");
