@@ -58,8 +58,8 @@ simple = { limit = 10, period = 60 }
 [vars]
 # From APP_CONFIG's oidc.authority.
 OIDC_ISSUER = "https://keycloak.example.org/realms/example"
-OIDC_AUDIENCE = "cmsrobo-portal-api"
-ADMIN_ROLES = "cmsrobo-portal-api:admin"
+OIDC_AUDIENCE = "portal-api"
+ADMIN_ROLES = "portal-api:admin"
 # Optional: ALLOWED_ROLES, OIDC_CLOCK_SKEW (default 60s), OIDC_GROUPS_CLAIM
 # (default groups), LOG_LEVEL (default info).
 APP_VERSION = "1.0.0"
@@ -67,7 +67,7 @@ APP_COMMIT = "0000000000000000000000000000000000000000"
 
 # Previews inherit none of the above: their own D1 and rate limit namespaces.
 [previews]
-vars = { OIDC_ISSUER = "https://keycloak.example.org/realms/example", OIDC_AUDIENCE = "cmsrobo-portal-api", ADMIN_ROLES = "cmsrobo-portal-api:admin" }
+vars = { OIDC_ISSUER = "https://keycloak.example.org/realms/example", OIDC_AUDIENCE = "portal-api", ADMIN_ROLES = "portal-api:admin" }
 
 # Generated from the same D1_DATABASE_ID: a Preview build's own build
 # variables name the Previews' D1.

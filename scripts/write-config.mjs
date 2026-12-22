@@ -10,10 +10,10 @@
 //                             D1, rate limits and settings, and the same for
 //                             Previews (not committed; WORKER_NAME,
 //                             WORKERS_DEV, PREVIEW_URLS, D1_DATABASE_ID,
-//                             ADMIN_ROLES, ...)
+//                             OIDC_AUDIENCE, ADMIN_ROLES, ...)
 //
 // Any invalid value fails the build, and so does a missing APP_CONFIG,
-// D1_DATABASE_ID or ADMIN_ROLES on Cloudflare Workers Builds (WORKERS_CI is
+// D1_DATABASE_ID, OIDC_AUDIENCE or ADMIN_ROLES on Cloudflare Workers Builds (WORKERS_CI is
 // set). Production and Previews have build variables of their own, so
 // D1_DATABASE_ID names production's D1 in one and the Previews' in the other.
 
@@ -27,7 +27,7 @@ import { resolveCommit, resolveVersion } from "./build-env.ts";
 import {
   generated,
   issuerOf,
-  OIDC_AUDIENCE,
+  DEFAULT_OIDC_AUDIENCE,
   wranglerConfig,
 } from "./wrangler-config.mjs";
 
@@ -187,10 +187,11 @@ function readWorkerSettings() {
 
   const database = { name: value("D1_DATABASE_NAME") ?? "cmsrobo-portal", id: required("D1_DATABASE_ID") };
   required("ADMIN_ROLES");
+  const audience = required("OIDC_AUDIENCE") || DEFAULT_OIDC_AUDIENCE;
   const commit = resolveCommit(process.env);
   const vars = {
     OIDC_ISSUER: issuerOf(appConfig?.config.oidc.authority),
-    OIDC_AUDIENCE,
+    OIDC_AUDIENCE: audience,
     ADMIN_ROLES: roles("ADMIN_ROLES"),
     APP_VERSION: resolveVersion(process.env) ?? "dev",
     APP_COMMIT: commit ?? "unknown",

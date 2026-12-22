@@ -41,6 +41,7 @@ function run(env: Record<string, string>) {
       WORKERS_DEV: "",
       D1_DATABASE_ID: "",
       D1_DATABASE_NAME: "",
+      OIDC_AUDIENCE: "",
       ADMIN_ROLES: "",
       ALLOWED_ROLES: "",
       OIDC_CLOCK_SKEW: "",
@@ -58,7 +59,8 @@ const readJsonc = (path: string) => JSON.parse(read(path).replace(/^\/\/.*\n/gm,
 const WORKERS_BUILD = {
   WORKERS_CI: "1",
   D1_DATABASE_ID: "11111111-1111-1111-1111-111111111111",
-  ADMIN_ROLES: "cmsrobo-portal-api:admin",
+  OIDC_AUDIENCE: "team-portal-api",
+  ADMIN_ROLES: "team-portal-api:admin",
 };
 
 describe("write-config", () => {
@@ -90,7 +92,7 @@ describe("write-config", () => {
     expect(wrangler.workers_dev).toBe(true);
     expect(wrangler.preview_urls).toBe(true);
     expect(wrangler.vars.OIDC_ISSUER).toBe("https://auth.example.org/realms/x");
-    expect(wrangler.vars.OIDC_AUDIENCE).toBe("cmsrobo-portal-api");
+    expect(wrangler.vars.OIDC_AUDIENCE).toBe("portal-api");
   });
 
   it("gives Previews this build's database and settings, with rate limit counters of their own", () => {
@@ -102,7 +104,8 @@ describe("write-config", () => {
     ]);
     // A Preview build's own build variables name the Previews' D1.
     expect(wrangler.previews.d1_databases).toEqual(wrangler.d1_databases);
-    expect(wrangler.vars.ADMIN_ROLES).toBe("cmsrobo-portal-api:admin");
+    expect(wrangler.vars.OIDC_AUDIENCE).toBe("team-portal-api");
+    expect(wrangler.vars.ADMIN_ROLES).toBe("team-portal-api:admin");
     expect(wrangler.vars.ALLOWED_ROLES).toBe("member");
     // Previews take no settings from production: they need their own copy.
     expect(wrangler.previews.vars).toEqual(wrangler.vars);
@@ -116,7 +119,7 @@ describe("write-config", () => {
   it("fails a Workers Builds build without the Worker's variables", () => {
     const result = run({ WORKERS_CI: "1", APP_CONFIG: JSON.stringify(config) });
     expect(result.status).toBe(1);
-    for (const name of ["D1_DATABASE_ID", "ADMIN_ROLES"]) {
+    for (const name of ["D1_DATABASE_ID", "OIDC_AUDIENCE", "ADMIN_ROLES"]) {
       expect(result.stderr).toContain(`${name} is not set`);
     }
     expect(existsSync(join(dir, "build/client/config.json"))).toBe(false);

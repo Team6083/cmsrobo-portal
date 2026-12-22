@@ -25,7 +25,7 @@ One Audience mapper per API the portal calls, on this client's dedicated scope (
 
 | API | Included Client Audience |
 | --- | --- |
-| The portal's content API | `cmsrobo-portal-api` |
+| The portal's content API | `portal-api` |
 | procurement-hub (widget `procurement-hub`) | `procurement-hub-api` |
 
 And a Group Membership mapper on the same scope, for items restricted to groups ([content-api.md](content-api.md#who-sees-what)):
@@ -52,11 +52,11 @@ The portal's own API checks the portal's access token. It needs a client to be t
 
 | Setting | Value |
 | --- | --- |
-| Client ID | `cmsrobo-portal-api` |
+| Client ID | e.g. `portal-api`; the build variable `OIDC_AUDIENCE` names it |
 | Client authentication | On, with no flows enabled: it only names the audience and holds roles |
 | Client role | `admin`, for those who manage the home page's content |
 
-Assign `cmsrobo-portal-api` → `admin` to the portal's dedicated scope (*Scope → Assign role*) and to the admins, through a group. `ADMIN_ROLES` is then `cmsrobo-portal-api:admin` ([configuration.md](configuration.md#worker-settings)).
+Assign `portal-api` → `admin` to the portal's dedicated scope (*Scope → Assign role*) and to the admins, through a group. `ADMIN_ROLES` is then `<client ID>:admin`, e.g. `portal-api:admin` ([configuration.md](configuration.md#worker-settings)).
 
 A realm role named in an item's `audience.roles` also has to be assigned to the dedicated scope, or it never reaches the token and the item shows to admins only. Groups need no assignment.
 

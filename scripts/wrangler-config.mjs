@@ -6,8 +6,13 @@
 // wrangler.example.toml carries the same date (checked by a test).
 export const COMPATIBILITY_DATE = "2026-12-01";
 
-/** The audience the portal's access tokens carry for its own API (docs/keycloak.md). */
-export const OIDC_AUDIENCE = "cmsrobo-portal-api";
+/**
+ * The audience the portal's access tokens carry for its own API when
+ * OIDC_AUDIENCE doesn't name one: the API client's ID in Keycloak
+ * (docs/keycloak.md). Only local builds use it; Workers Builds needs the
+ * variable.
+ */
+export const DEFAULT_OIDC_AUDIENCE = "portal-api";
 
 export const D1_BINDING = "DB";
 

@@ -258,7 +258,7 @@ const document = {
         type: "http",
         scheme: "bearer",
         bearerFormat: "JWT",
-        description: "A Keycloak access token whose aud includes cmsrobo-portal-api.",
+        description: "A Keycloak access token whose aud includes the API's audience (OIDC_AUDIENCE).",
       },
     },
     headers: {

@@ -1,7 +1,7 @@
 // Types for wrangler-config.mjs, which the build runs as plain JavaScript.
 
 export declare const COMPATIBILITY_DATE: string;
-export declare const OIDC_AUDIENCE: string;
+export declare const DEFAULT_OIDC_AUDIENCE: string;
 export declare const D1_BINDING: string;
 export declare function issuerOf(authority: string | undefined): string;
 export declare const MIGRATIONS_DIR: string;

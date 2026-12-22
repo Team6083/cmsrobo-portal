@@ -47,7 +47,7 @@ The origins of every `apis.<name>.baseUrl` and of `oidc.authority` are added to 
 | `VITE_BASE_PATH` | no | Base path, only when the app is served under a sub-path. Default `/`. |
 | `D1_DATABASE_ID` | on Workers Builds | The D1 database's id: production's in the production build variables, the Previews' in the Preview build variables. Never production's for Previews, or a branch writes to production data: `npm run deploy:preview` refuses a D1 that production is bound to. |
 | `D1_DATABASE_NAME` | no | Its name, for `wrangler d1` commands. Default `cmsrobo-portal`. |
-| `ADMIN_ROLES`, `ALLOWED_ROLES`, `OIDC_CLOCK_SKEW`, `OIDC_GROUPS_CLAIM`, `LOG_LEVEL` | see below | Copied into the Worker's settings. |
+| `OIDC_AUDIENCE`, `ADMIN_ROLES`, `ALLOWED_ROLES`, `OIDC_CLOCK_SKEW`, `OIDC_GROUPS_CLAIM`, `LOG_LEVEL` | see below | Copied into the Worker's settings. |
 
 ### Worker settings
 
@@ -56,8 +56,8 @@ The build writes these into `wrangler.jsonc` as the Worker's `vars`, for product
 | Setting | Required | Description |
 | --- | --- | --- |
 | `OIDC_ISSUER` | yes | Set by the build from `oidc.authority`. |
-| `OIDC_AUDIENCE` | yes | Set by the build: `cmsrobo-portal-api` ([keycloak.md](keycloak.md#content-api)). |
-| `ADMIN_ROLES` | yes | Comma-separated roles that may manage content, as `<role>` or `<client-id>:<role>`, e.g. `cmsrobo-portal-api:admin`. A Workers Builds build fails without it. |
+| `OIDC_AUDIENCE` | yes | The API client's ID in Keycloak, which the portal's access tokens must carry in `aud`, e.g. `portal-api` ([keycloak.md](keycloak.md#content-api)). A Workers Builds build fails without it; elsewhere it defaults to `portal-api`. |
+| `ADMIN_ROLES` | yes | Comma-separated roles that may manage content, as `<role>` or `<client-id>:<role>`, e.g. `portal-api:admin`. A Workers Builds build fails without it. |
 | `ALLOWED_ROLES` | no | Roles needed to count as a member: without one, a person sees only `public` items, `restricted` ones included. Default: anyone signed in. |
 | `OIDC_CLOCK_SKEW` | no | Clock skew allowed on token times, e.g. `60s`. Default `60s`. |
 | `OIDC_GROUPS_CLAIM` | no | The token claim with the groups. Default `groups`. |

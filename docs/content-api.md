@@ -72,7 +72,7 @@ A rate limit's `namespace_id` is shared by the whole Cloudflare account: two Wor
 
 ```bash
 cp config.example.json config.local.json      # if not done yet
-echo 'ADMIN_ROLES=cmsrobo-portal-api:admin' > .dev.vars
+echo 'ADMIN_ROLES=portal-api:admin' > .dev.vars
 npm run dev:api     # the Worker on :8787 with a local D1, migrated
 npm run db:seed     # optional: import services and news from old-config.local.json
 npm run dev         # the SPA on :5173; /api goes to :8787
