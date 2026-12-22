@@ -49,6 +49,7 @@ import {
 import { useTokenSource } from "../integrations/api";
 import { adminApi, contentChanged, type Versioned } from "../integrations/content";
 import { SERVICE_ICON } from "../services";
+import { ContentTransfer } from "./ContentTransfer";
 import {
   EditDrawer,
   LocalizedField,
@@ -191,7 +192,15 @@ function ServicesFormView({ current }: { current: Versioned<AdminServices> }) {
             <Text color="fg.muted" textStyle="sm" flex="1" minW="16rem">
               {t("admin.services.hint")}
             </Text>
-            <HStack gap="2">
+            <HStack gap="2" wrap="wrap">
+              <ContentTransfer
+                saved={current.data}
+                onImportServices={(doc) => {
+                  setEditing(null);
+                  // Unsaved changes against the saved version: Save or discard them.
+                  form.reset(servicesToForm(doc), { keepDefaultValues: true });
+                }}
+              />
               <Button size="sm" variant="outline" onClick={addCategory}>
                 <LuFolderPlus /> {t("admin.categories.add")}
               </Button>

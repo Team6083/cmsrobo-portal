@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { expect, test, type Page } from "@playwright/test";
 
 import { failOnCspViolations } from "./csp";
@@ -111,6 +113,75 @@ test("an admin drags a service out of its category", async ({ page }) => {
     categories: [{ id: "docs", name: "Docs", visibility: "public" }],
     services: [{ url: "https://wiki.example.test/", name: "Wiki", beta: false, visibility: "public" }],
   });
+});
+
+test("an admin exports the content and imports a file", async ({ page }) => {
+  await fakeKeycloak(page);
+  const api = await fakeAdminApi(page);
+  const created: unknown[] = [];
+  await page.route("**/api/v1/admin/news", (route) => {
+    created.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: 201,
+      json: { id: created.length, version: 1, createdAt: "x", updatedAt: "x", ...route.request().postDataJSON() },
+    });
+  });
+  await openManage(page);
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export JSON" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^portal-content-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(JSON.parse(readFileSync(await file.path(), "utf8"))).toEqual({ ...api.doc, news: [] });
+
+  // An old config.json: its other fields are ignored, every item comes in public.
+  await page.getByLabel("Import JSON").setInputFiles({
+    name: "config.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        orgName: "Example",
+        categories: [{ id: "build", name: "Build" }],
+        services: [{ url: "https://cad.example.test/", name: "CAD", category: "build" }],
+        news: [{ text: "Hello", date: "2026-12-01" }],
+      }),
+    ),
+  });
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Replace the categories (1) and services (1)")).toBeVisible();
+  await expect(dialog.getByText("Add 1 news item")).toBeVisible();
+  await dialog.getByRole("button", { name: "Import" }).click();
+
+  // News is added at once; the services wait for Save.
+  await expect(page.getByText("Added 1 news item")).toBeVisible();
+  expect(created).toEqual([{ text: "Hello", date: "2026-12-01", visibility: "public" }]);
+  await expect(page.getByRole("button", { name: "Edit CAD" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit Wiki" })).toHaveCount(0);
+  expect(api.saved).toHaveLength(0);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved", { exact: true }).first()).toBeVisible();
+  expect(api.saved.at(-1)?.body).toEqual({
+    categories: [{ id: "build", name: "Build", visibility: "public" }],
+    services: [{ url: "https://cad.example.test/", name: "CAD", beta: false, category: "build", visibility: "public" }],
+  });
+});
+
+test("a file that doesn't pass the checks says where, and imports nothing", async ({ page }) => {
+  await fakeKeycloak(page);
+  const api = await fakeAdminApi(page);
+  await openManage(page);
+  await page.getByLabel("Import JSON").setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ services: [{ url: "nope", name: "X" }] })),
+  });
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("This file can't be imported")).toBeVisible();
+  await expect(dialog.getByText("services[0].url")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Import" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("button", { name: "Edit Wiki" })).toBeVisible();
+  expect(api.saved).toHaveLength(0);
 });
 
 test("a save that lost to someone else's reloads the latest version", async ({ page }) => {

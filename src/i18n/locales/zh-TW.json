@@ -174,6 +174,28 @@
     "unsaved": "有尚未儲存的修改。",
     "needsFix": "需要修正",
     "confirmRemove": "再按一次刪除",
-    "dragHandle": "拖曳「{{name}}」調整順序"
+    "dragHandle": "拖曳「{{name}}」調整順序",
+    "transfer": {
+      "export": "匯出 JSON",
+      "import": "匯入 JSON",
+      "exportFailed": "匯出失敗",
+      "title": "匯入內容",
+      "invalid": "這個檔案無法匯入",
+      "invalidJson": "這不是有效的 JSON 檔。",
+      "more": "還有 {{count}} 項。",
+      "replaceServices": "取代分類和服務：{{categories}} 個分類、{{services}} 個服務",
+      "replaceHelp": "會先變成這裡未儲存的修改，看過沒問題再按「儲存」。",
+      "addNews_one": "新增 {{count}} 則公告",
+      "addNews_other": "新增 {{count}} 則公告",
+      "noNewNews": "檔案裡的公告都已經有了",
+      "newsHelp": "公告會立刻新增。",
+      "skipNews_one": "已經有的 {{count}} 則會略過。",
+      "skipNews_other": "已經有的 {{count}} 則會略過。",
+      "confirm": "匯入",
+      "loaded": "已載入檔案，看過後按「儲存」。",
+      "newsAdded_one": "已新增 {{count}} 則公告",
+      "newsAdded_other": "已新增 {{count}} 則公告",
+      "newsFailed": "新增了 {{count}} 則公告後停止"
+    }
   }
 }

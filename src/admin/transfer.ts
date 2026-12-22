@@ -1,0 +1,90 @@
+// The content as one JSON file, to export and import: { categories,
+// services, news }, the same fields an old config.json had, so one of those
+// imports too. Every item is checked with the API's own schemas; anything
+// else in the file (apis, oidc, ...) is ignored.
+
+import { z } from "zod";
+
+import {
+  fieldErrors,
+  NewsInputSchema,
+  ServicesDocumentSchema,
+  type AdminNews,
+  type AdminServices,
+  type FieldError,
+  type NewsInput,
+  type ServicesDocument,
+} from "../content-schema";
+
+export type ContentFile = {
+  categories: unknown[];
+  services: unknown[];
+  news: unknown[];
+};
+
+/** Drops undefined keys, so the file holds only what is set. */
+const compact = <T extends Record<string, unknown>>(value: T) =>
+  Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as T;
+
+/** The saved content as a file: news without the API's ids, versions and times. */
+export function contentFile(services: AdminServices, news: AdminNews[]): ContentFile {
+  return {
+    categories: services.categories.map((category) => compact({ ...category })),
+    services: services.services.map((service) => compact({ ...service })),
+    news: news.map(({ text, date, url, visibility, audience }) => compact({ text, date, url, visibility, audience })),
+  };
+}
+
+export type ContentImport = {
+  /** The categories and services to replace the current ones, when the file has either. */
+  services?: ServicesDocument;
+  news: NewsInput[];
+  /** What keeps the file from importing; nothing imports while there are any. */
+  problems: FieldError[];
+};
+
+const FileSchema = z.object({
+  categories: z.array(z.unknown()).optional(),
+  services: z.array(z.unknown()).optional(),
+  news: z.array(z.unknown()).optional(),
+});
+
+/** Reads a content file, checking every item as the API would. */
+export function readContentFile(raw: unknown): ContentImport {
+  const file = FileSchema.safeParse(raw);
+  if (!file.success) return { news: [], problems: fieldErrors(file.error) };
+  const { categories, services, news } = file.data;
+  if (categories === undefined && services === undefined && news === undefined) {
+    return {
+      news: [],
+      problems: [{ field: "", code: "required", message: "The file has no categories, services or news" }],
+    };
+  }
+
+  const problems: FieldError[] = [];
+  let doc: ServicesDocument | undefined;
+  if (categories !== undefined || services !== undefined) {
+    const parsed = ServicesDocumentSchema.safeParse({ categories: categories ?? [], services: services ?? [] });
+    if (parsed.success) doc = parsed.data;
+    else problems.push(...fieldErrors(parsed.error));
+  }
+  const parsedNews = z.array(NewsInputSchema).safeParse(news ?? []);
+  if (!parsedNews.success) {
+    problems.push(...fieldErrors(parsedNews.error).map((error) => ({ ...error, field: `news${error.field}` })));
+  }
+  return { services: doc, news: parsedNews.success ? parsedNews.data : [], problems };
+}
+
+/** The imported news not already there: the same date and text count as there. */
+export function newNews(existing: Pick<AdminNews, "date" | "text">[], incoming: NewsInput[]): NewsInput[] {
+  const key = (item: Pick<NewsInput, "date" | "text">) => `${item.date} ${JSON.stringify(item.text)}`;
+  const seen = new Set(existing.map(key));
+  return incoming.filter((item) => {
+    if (seen.has(key(item))) return false;
+    seen.add(key(item));
+    return true;
+  });
+}
+
+/** A file name with today's date. */
+export const contentFileName = (now = new Date()) => `portal-content-${now.toISOString().slice(0, 10)}.json`;

@@ -84,6 +84,17 @@ To start from an existing deployment's content, save its old `config.json` (with
 
 `npm test` runs the Worker's tests in workerd with a local D1, beside the SPA's.
 
+## Importing and exporting JSON
+
+The Manage page's services tab has **Export JSON** and **Import JSON**. The file holds `categories`, `services` and `news`, the same fields an old `config.json` had, with `visibility` and `audience` on each item; an export leaves out the news's ids, versions and times.
+
+Importing checks every item with the API's own rules (`src/admin/transfer.ts`, shared with `scripts/import-content.ts`) and lists every problem, with where it is, before anything changes. Then:
+
+- The file's categories and services replace the editor's as unsaved changes: look them over and press Save, or discard them. A file without either leaves them alone.
+- Its news is added at once, skipping items already there with the same date and text.
+
+An old `config.json` imports as it is: its other fields are ignored and every item without a `visibility` is public.
+
 ## Moving content out of an old config.json
 
 Run once per D1, before the first deploy with the content API, so the home page is never empty: a build with `services`, `categories` or `news` in `APP_CONFIG` fails, so that deploy already goes without them.
