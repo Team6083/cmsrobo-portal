@@ -13,6 +13,8 @@ export default defineConfig(({ command }) => {
   return {
     base: process.env.VITE_BASE_PATH || "/",
     plugins: [reactRouter(), versionFile(), manifestFile(), devConfig()],
+    // `npm run dev:api` runs the content API (the Worker) here.
+    server: { proxy: { "/api": "http://localhost:8787" } },
     resolve: {
       tsconfigPaths: true,
     },

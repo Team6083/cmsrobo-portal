@@ -1,0 +1,21 @@
+{
+  "services": {
+    "categories": [],
+    "services": [
+      {
+        "url": "https://wiki.example.test/",
+        "name": "Wiki",
+        "description": { "en": "Guides and rules.", "zh-TW": "教學與規範。" },
+        "icon": "book",
+        "beta": false
+      },
+      {
+        "url": "https://archive.example.test/",
+        "name": { "en": "Archive", "zh-TW": "網頁封存" },
+        "beta": true
+      }
+    ]
+  },
+  "news": { "items": [] },
+  "me": { "sub": "e2e", "name": null, "email": null, "roles": [], "isAdmin": false, "canEditNews": false, "allowed": true }
+}

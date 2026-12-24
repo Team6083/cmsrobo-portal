@@ -1,7 +1,11 @@
 {
   "apis": {
-    "example": { "baseUrl": "http://localhost:8080" },
-    "procurementHub": { "baseUrl": "http://localhost:8081" }
+    "example": {
+      "baseUrl": "http://localhost:8080"
+    },
+    "procurementHub": {
+      "baseUrl": "http://localhost:8081"
+    }
   },
   "oidc": {
     "authority": "https://keycloak.example.org/realms/example",
@@ -9,35 +13,11 @@
     "scope": "openid profile email"
   },
   "orgName": "Example Robotics",
-  "news": [
-    {
-      "text": { "en": "Welcome to the new portal", "zh-TW": "新的 Portal 上線了" },
-      "date": "2026-12-20"
-    }
-  ],
-  "categories": [
-    { "id": "docs", "name": { "en": "Documents", "zh-TW": "文件" } },
-    { "id": "tools", "name": { "en": "Tools", "zh-TW": "工具" } }
-  ],
-  "services": [
-    {
-      "url": "https://wiki.example.org/",
-      "name": "Wiki",
-      "description": { "en": "Guides, rules and documentation.", "zh-TW": "教學、規範與文件。" },
-      "icon": "book",
-      "category": "docs"
-    },
-    {
-      "url": "https://archive.example.org/",
-      "name": { "en": "Web archive", "zh-TW": "網頁封存" },
-      "description": { "en": "Saved copies of web pages.", "zh-TW": "保存網頁的副本。" },
-      "note": { "en": "Ask an admin for access.", "zh-TW": "需要權限請聯絡管理員。" },
-      "icon": "archive",
-      "beta": true,
-      "category": "tools"
-    }
-  ],
   "widgets": [
-    { "type": "procurement-hub", "api": "procurementHub", "url": "http://localhost:5174/" }
+    {
+      "type": "procurement-hub",
+      "api": "procurementHub",
+      "url": "http://localhost:5174/"
+    }
   ]
 }

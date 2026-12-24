@@ -1,5 +1,7 @@
 import {
+  Alert,
   Badge,
+  Button,
   Card,
   Heading,
   HStack,
@@ -9,6 +11,7 @@ import {
   LinkOverlay,
   Separator,
   SimpleGrid,
+  Skeleton,
   Stack,
   Text,
 } from "@chakra-ui/react";
@@ -17,18 +20,15 @@ import { useAuth } from "react-oidc-context";
 import { useTranslation } from "react-i18next";
 import { LuCalendar, LuExternalLink, LuLayoutGrid, LuMegaphone } from "react-icons/lu";
 
-import {
-  useRuntimeConfig,
-  type CategoryConfig,
-  type NewsConfig,
-  type ServiceConfig,
-} from "../config";
+import { useRuntimeConfig } from "../config";
+import type { PublicCategory, PublicNews, PublicService } from "../content-schema";
+import { useHomeContent } from "../integrations/content";
 import { localize, SERVICE_ICON } from "../services";
 import { Widgets } from "../widgets/Widgets";
 
 /** The newest notice by date; ties go to the one listed first. */
-export function latestNews(news: NewsConfig[]): NewsConfig | undefined {
-  return news.reduce<NewsConfig | undefined>(
+export function latestNews(news: PublicNews[]): PublicNews | undefined {
+  return news.reduce<PublicNews | undefined>(
     (latest, item) => (!latest || item.date > latest.date ? item : latest),
     undefined,
   );
@@ -64,7 +64,8 @@ export function formatToday(date: Date, locale: string): string {
 /** Like a phone's "at a glance": a greeting, today's date and the newest notice. */
 function AtAGlance() {
   const { t, i18n } = useTranslation();
-  const { orgName, news } = useRuntimeConfig();
+  const { orgName } = useRuntimeConfig();
+  const news = useHomeContent("news").data?.items ?? [];
   const profile = useAuth().user?.profile;
   const name = profile ? memberDisplayName(profile) || profile.preferred_username : undefined;
   let greeting = t("home.welcomeNoOrg");
@@ -108,7 +109,7 @@ function AtAGlance() {
   );
 }
 
-export type ServiceGroup = { category?: CategoryConfig; services: ServiceConfig[] };
+export type ServiceGroup = { category?: PublicCategory; services: PublicService[] };
 
 /**
  * Services under their categories, in the categories' order, leaving out empty
@@ -116,8 +117,8 @@ export type ServiceGroup = { category?: CategoryConfig; services: ServiceConfig[
  * group without a heading.
  */
 export function groupServices(
-  services: ServiceConfig[],
-  categories: CategoryConfig[],
+  services: PublicService[],
+  categories: PublicCategory[],
 ): ServiceGroup[] {
   const groups: ServiceGroup[] = categories
     .map((category) => ({
@@ -132,11 +133,40 @@ export function groupServices(
   return groups;
 }
 
+/** Placeholder cards while the services load for the first time. */
+function ServicesLoading() {
+  const { t } = useTranslation();
+  return (
+    <SimpleGrid columns={{ base: 1, sm: 2, lg: 3 }} gap="4" aria-busy="true" aria-label={t("home.loading")}>
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} h="24" rounded="l2" />
+      ))}
+    </SimpleGrid>
+  );
+}
+
 export default function Home() {
   const { t, i18n } = useTranslation();
-  const { services, categories } = useRuntimeConfig();
-  const groups = groupServices(services, categories);
+  const content = useHomeContent("services");
+  const services = content.data?.services ?? [];
+  const groups = groupServices(services, content.data?.categories ?? []);
   const text = (value: Parameters<typeof localize>[0]) => localize(value, i18n.language);
+
+  let list: React.ReactNode;
+  if (content.isPending) list = <ServicesLoading />;
+  else if (content.isError) {
+    list = (
+      <Alert.Root status="error">
+        <Alert.Indicator />
+        <Alert.Content>
+          <Alert.Title>{t("home.loadFailed")}</Alert.Title>
+        </Alert.Content>
+        <Button size="sm" variant="outline" onClick={() => void content.refetch()}>
+          {t("home.retry")}
+        </Button>
+      </Alert.Root>
+    );
+  }
 
   return (<>
     <AtAGlance />
@@ -146,7 +176,12 @@ export default function Home() {
     <Stack gap="6">
       <Widgets />
       <TitleBar level={2} title={t("home.title")} description={t("home.description")} />
-      {services.length === 0 ? (
+      {content.stale && (
+        <Text textStyle="sm" color="fg.muted" role="status">
+          {t("home.stale")}
+        </Text>
+      )}
+      {list ?? (services.length === 0 ? (
         <EmptyState
           icon={<LuLayoutGrid />}
           title={t("home.emptyTitle")}
@@ -162,10 +197,10 @@ export default function Home() {
               />
             )}
             <SimpleGrid columns={{ base: 1, sm: 2, lg: 3 }} gap="4">
-              {group.services.map((service) => {
+              {group.services.map((service, i) => {
                 const name = text(service.name);
                 return (
-                  <LinkBox as="article" key={service.url}>
+                  <LinkBox as="article" key={`${i}:${service.url}`}>
                     <Card.Root
                       size="sm"
                       h="full"
@@ -209,7 +244,7 @@ export default function Home() {
             </SimpleGrid>
           </Stack>
         ))
-      )}
+      ))}
     </Stack>
   </>);
 }

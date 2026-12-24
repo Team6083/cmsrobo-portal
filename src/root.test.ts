@@ -6,9 +6,6 @@ const config: AppConfig = {
   apis: {},
   oidc: { authority: "https://auth.example.org/realms/x", clientId: "app-web", scope: "openid" },
   orgName: "Example Robotics",
-  services: [],
-  categories: [],
-  news: [],
   widgets: [],
 };
 

@@ -4,7 +4,7 @@ import { failOnCspViolations } from "./csp";
 
 failOnCspViolations();
 
-test("lists the configured services", async ({ page }) => {
+test("lists the services from the content API", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Team services" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open Wiki" })).toHaveAttribute(
@@ -32,6 +32,17 @@ test("shows the not-found page for an unknown path", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await page.getByRole("link", { name: "Back to home" }).click();
   await expect(page.getByRole("heading", { name: "Team services" })).toBeVisible();
+});
+
+test("keeps the page working when the content API fails", async ({ page }) => {
+  await page.route("**/api/v1/services", (route) =>
+    route.fulfill({ status: 500, json: { error: { code: "internal_error", message: "x" } } }),
+  );
+  await page.goto("/");
+  await expect(page.getByText("Couldn't load the services.")).toBeVisible();
+  await page.unroute("**/api/v1/services");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("link", { name: "Open Wiki" })).toBeVisible();
 });
 
 test("shows the configuration error page without config.json", async ({ page }) => {

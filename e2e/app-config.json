@@ -1,6 +1,8 @@
 {
   "apis": {
-    "procurement": { "baseUrl": "https://procure-api.example.test" }
+    "procurement": {
+      "baseUrl": "https://procure-api.example.test"
+    }
   },
   "oidc": {
     "authority": "https://auth.example.test/realms/test",
@@ -8,20 +10,11 @@
     "scope": "openid profile email"
   },
   "orgName": "Example Robotics",
-  "services": [
-    {
-      "url": "https://wiki.example.test/",
-      "name": "Wiki",
-      "description": { "en": "Guides and rules.", "zh-TW": "教學與規範。" },
-      "icon": "book"
-    },
-    {
-      "url": "https://archive.example.test/",
-      "name": { "en": "Archive", "zh-TW": "網頁封存" },
-      "beta": true
-    }
-  ],
   "widgets": [
-    { "type": "procurement-hub", "api": "procurement", "url": "https://procure.example.test/" }
+    {
+      "type": "procurement-hub",
+      "api": "procurement",
+      "url": "https://procure.example.test/"
+    }
   ]
 }

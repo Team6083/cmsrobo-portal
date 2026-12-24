@@ -14,7 +14,7 @@ import {
   LuTag,
 } from "react-icons/lu";
 
-import type { LocalizedText, ServiceIcon } from "./config";
+import type { LocalizedText, ServiceIcon } from "./content-schema";
 
 export const SERVICE_ICON: Record<ServiceIcon, ReactNode> = {
   archive: <LuArchive />,
@@ -31,7 +31,7 @@ export const SERVICE_ICON: Record<ServiceIcon, ReactNode> = {
   tag: <LuTag />,
 };
 
-/** Config text in the current language, else English, else whatever is there. */
+/** Content text in the current language, else English, else whatever is there. */
 export function localize(text: LocalizedText, language: string): string {
   if (typeof text === "string") return text;
   return text[language] ?? text.en ?? Object.values(text)[0] ?? "";

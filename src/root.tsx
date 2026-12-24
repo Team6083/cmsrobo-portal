@@ -10,6 +10,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
 } from "react-router";
 
 import { Box, Button, Center, Code, IconButton, Menu, Spinner, Text } from "@chakra-ui/react";
@@ -31,11 +32,12 @@ import {
   UiProvider,
   useFrontendOutdated,
 } from "@team6083/ui";
-import { LuDownload, LuFileQuestion, LuKeyRound, LuTriangleAlert } from "react-icons/lu";
+import { LuDownload, LuFileQuestion, LuKeyRound, LuMegaphone, LuSettings, LuTriangleAlert } from "react-icons/lu";
 
 import type { Route } from "./+types/root";
 import { AuthProvider, AutoSignIn, useSignIn, useSignOut } from "./auth";
 import { loadConfig, useRuntimeConfig } from "./config";
+import { useMe } from "./integrations/content";
 import i18n, { detectLanguage, LANGUAGE_OPTIONS, setLanguage } from "./i18n";
 import { promptInstall, useInstallPrompt } from "./install";
 import { APP_NAME, appTitle, THEME_COLOR } from "./manifest";
@@ -138,10 +140,23 @@ export function retryQuery(failureCount: number, error: unknown): boolean {
 
 function Frame({ children }: { children: React.ReactNode }) {
   const { orgName } = useRuntimeConfig();
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  // Only who may use a page gets its link; the page and the API check again.
+  const me = useMe().data;
+  const nav = [
+    ...(me?.isAdmin
+      ? [{ href: "/admin", label: t("nav.admin"), icon: <LuSettings />, active: pathname === "/admin" }]
+      : []),
+    ...(me?.canEditNews
+      ? [{ href: "/news", label: t("nav.news"), icon: <LuMegaphone />, active: pathname === "/news" }]
+      : []),
+  ];
   return (
     <AppShell
       appName={APP_NAME}
       orgName={orgName}
+      nav={nav.length > 0 ? nav : undefined}
       renderLink={(href, children) => <Link to={href}>{children}</Link>}
       actions={<InstallButton />}
       account={<Account />}

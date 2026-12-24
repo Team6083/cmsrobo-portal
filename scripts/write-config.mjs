@@ -6,11 +6,16 @@
 //   build/client/manifest.webmanifest
 //                             the web app manifest, named with orgName
 //                             (VITE_BASE_PATH)
-//   wrangler.jsonc            Workers static assets settings (not committed;
-//                             WORKER_NAME, WORKERS_DEV, PREVIEW_URLS)
+//   wrangler.jsonc            the Worker: static assets, the content API, its
+//                             D1, rate limits and settings, and the same for
+//                             Previews (not committed; WORKER_NAME,
+//                             WORKERS_DEV, PREVIEW_URLS, D1_DATABASE_ID,
+//                             OIDC_AUDIENCE, ADMIN_ROLES, ...)
 //
-// Any invalid value fails the build, and so does a missing APP_CONFIG on
-// Cloudflare Workers Builds (WORKERS_CI is set).
+// Any invalid value fails the build, and so does a missing APP_CONFIG,
+// D1_DATABASE_ID, OIDC_AUDIENCE or ADMIN_ROLES on Cloudflare Workers Builds (WORKERS_CI is
+// set). Production and Previews have build variables of their own, so
+// D1_DATABASE_ID names production's D1 in one and the Previews' in the other.
 
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -18,6 +23,13 @@ import { join } from "node:path";
 
 import { configIssues } from "../src/config-schema.ts";
 import { webManifest } from "../src/manifest.ts";
+import { resolveCommit, resolveVersion } from "./build-env.ts";
+import {
+  generated,
+  issuerOf,
+  DEFAULT_OIDC_AUDIENCE,
+  wranglerConfig,
+} from "./wrangler-config.mjs";
 
 const CLIENT_DIR = "build/client";
 // The Worker's name: WORKER_NAME, else the package name.
@@ -31,14 +43,12 @@ const WORKERS_DEV = isOn("WORKERS_DEV");
 // Preview URLs (<preview>-<worker>.<subdomain>.workers.dev) are set on their
 // own: left out, they would follow workers_dev, which production turns off.
 const PREVIEW_URLS = isOn("PREVIEW_URLS");
-// Raise deliberately, and test, when a newer Workers runtime is needed.
-const COMPATIBILITY_DATE = "2026-12-01";
 
 const ANALYTICS_SCRIPT = "https://static.cloudflareinsights.com";
 const ANALYTICS_CONNECT = "https://cloudflareinsights.com";
 
-function fail(issues) {
-  console.error("write-config: APP_CONFIG is invalid:");
+function fail(issues, what = "APP_CONFIG is invalid") {
+  console.error(`write-config: ${what}:`);
   for (const issue of issues) console.error(`  - ${issue}`);
   process.exit(1);
 }
@@ -124,6 +134,8 @@ function contentSecurityPolicy(connectOrigins, scriptHashes) {
 }
 
 const appConfig = readAppConfig();
+// Checked before anything is written, so a bad variable leaves no half-made build.
+const worker = readWorkerSettings();
 const indexHtml = readFileSync(join(CLIENT_DIR, "index.html"), "utf8");
 const csp = contentSecurityPolicy(appConfig?.origins ?? [], inlineScriptHashes(indexHtml));
 
@@ -155,19 +167,52 @@ const headers = `/*
 writeFileSync(join(CLIENT_DIR, "_headers"), headers);
 console.log(`write-config: wrote ${CLIENT_DIR}/_headers`);
 
-const wrangler = {
-  $schema: "node_modules/wrangler/config-schema.json",
+/** The Worker's settings and D1 databases, from the build variables. */
+function readWorkerSettings() {
+  const value = (name) => process.env[name]?.trim() || undefined;
+  const issues = [];
+  const required = (name) => {
+    const found = value(name);
+    // Only a Workers Builds build deploys; a local or CI build may leave these out.
+    if (!found && process.env.WORKERS_CI) issues.push(`${name} is not set in the Workers Builds build variables`);
+    return found ?? "";
+  };
+  const role = /^[^\s:,]+(:[^\s:,]+)?$/;
+  const roles = (name) => {
+    const list = (value(name) ?? "").split(",").map((entry) => entry.trim()).filter(Boolean);
+    const bad = list.filter((entry) => !role.test(entry));
+    if (bad.length > 0) issues.push(`${name} has entries that are neither <role> nor <client-id>:<role>: ${bad.join(", ")}`);
+    return list.join(",");
+  };
+
+  const database = { name: value("D1_DATABASE_NAME") ?? "cmsrobo-portal", id: required("D1_DATABASE_ID") };
+  required("ADMIN_ROLES");
+  const audience = required("OIDC_AUDIENCE") || DEFAULT_OIDC_AUDIENCE;
+  const commit = resolveCommit(process.env);
+  const vars = {
+    OIDC_ISSUER: issuerOf(appConfig?.config.oidc.authority),
+    OIDC_AUDIENCE: audience,
+    ADMIN_ROLES: roles("ADMIN_ROLES"),
+    APP_VERSION: resolveVersion(process.env) ?? "dev",
+    APP_COMMIT: commit ?? "unknown",
+  };
+  for (const name of ["NEWS_ROLES", "ALLOWED_ROLES"]) {
+    const list = roles(name);
+    if (list) vars[name] = list;
+  }
+  for (const name of ["OIDC_CLOCK_SKEW", "OIDC_GROUPS_CLAIM", "LOG_LEVEL"]) {
+    if (value(name)) vars[name] = value(name);
+  }
+  if (issues.length > 0) fail(issues, "the Worker's build variables are invalid");
+  return { database, vars };
+}
+
+const wrangler = wranglerConfig({
   name: WORKER_NAME,
-  compatibility_date: COMPATIBILITY_DATE,
-  workers_dev: WORKERS_DEV,
-  preview_urls: PREVIEW_URLS,
-  assets: {
-    directory: `./${CLIENT_DIR}`,
-    not_found_handling: "single-page-application",
-  },
-  // `npx wrangler preview` (Workers Builds on non-production branches) needs
-  // this block. The app has no bindings, so Previews need no settings of their own.
-  previews: {},
-};
-writeFileSync("wrangler.jsonc", `// Generated by scripts/write-config.mjs; do not edit or commit.\n${JSON.stringify(wrangler, null, 2)}\n`);
+  workersDev: WORKERS_DEV,
+  previewUrls: PREVIEW_URLS,
+  assetsDirectory: `./${CLIENT_DIR}`,
+  ...worker,
+});
+writeFileSync("wrangler.jsonc", generated(wrangler, "scripts/write-config.mjs"));
 console.log("write-config: wrote wrangler.jsonc");
