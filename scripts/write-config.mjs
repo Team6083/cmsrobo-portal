@@ -21,7 +21,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { configIssues } from "../src/config-schema.ts";
+import { configIssues, MOVED_TO_CONTENT_API } from "../src/config-schema.ts";
 import { webManifest } from "../src/manifest.ts";
 import { resolveCommit, resolveVersion } from "./build-env.ts";
 import {
@@ -87,6 +87,14 @@ function readAppConfig() {
   } catch {
     fail(["APP_CONFIG is not valid JSON"]);
   }
+  // Older build environments may still include content now stored in D1.
+  for (const key of MOVED_TO_CONTENT_API) {
+    if (config != null && Object.hasOwn(config, key)) {
+      delete config[key];
+      console.warn(`write-config: ignoring APP_CONFIG.${key} (content is read from D1)`);
+    }
+  }
+
   // The same checks the app runs on config.json at start-up, then the
   // deployment's own: every origin the app calls goes into connect-src and
   // must be https. Problems from both are reported together.

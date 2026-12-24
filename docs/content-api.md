@@ -99,7 +99,7 @@ An old `config.json` imports as it is: its other fields are ignored and every it
 
 ## Moving content out of an old config.json
 
-Run once per D1, before the first deploy with the content API, so the home page is never empty: a build with `services`, `categories` or `news` in `APP_CONFIG` fails, so that deploy already goes without them.
+Run once per D1, before the first deploy with the content API, so the home page is never empty. The build drops `services`, `categories` and `news` from `APP_CONFIG` with a warning. Import them separately into D1.
 
 1. Save the current `APP_CONFIG` as `old-config.json`, and the same without `services`, `categories` and `news` as `new-config.json`.
 2. Signed in to Cloudflare with wrangler, generate `wrangler.jsonc` for that D1, create the tables and import:

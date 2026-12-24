@@ -45,7 +45,7 @@ function isWebUrl(value: unknown): value is string {
 }
 
 /** Home page content that config.json used to hold; it now comes from the content API. */
-const MOVED_TO_CONTENT_API = ["services", "categories", "news"] as const;
+export const MOVED_TO_CONTENT_API = ["services", "categories", "news"] as const;
 
 function widgetIssues(widget: unknown, path: string, apiNames: Set<string>): string[] {
   if (!isRecord(widget)) return [`${path} is not an object`];

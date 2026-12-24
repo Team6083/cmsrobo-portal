@@ -195,7 +195,15 @@ describe("write-config", () => {
     expect(existsSync(join(dir, "wrangler.jsonc"))).toBe(false);
   });
 
-  it("fails the build, listing every problem, when APP_CONFIG is invalid", () => {
+  it("strips legacy content from APP_CONFIG before writing config.json", () => {
+    const result = run({
+      APP_CONFIG: JSON.stringify({ ...config, services: [], categories: null, news: "old" }),
+    });
+    expect(result.status).toBe(0);
+    expect(JSON.parse(readFileSync(join(dir, "build/client/config.json"), "utf8"))).toEqual(config);
+  });
+
+  it("still rejects insecure origins alongside legacy content", () => {
     const result = run({
       APP_CONFIG: JSON.stringify({
         ...config,
@@ -204,7 +212,7 @@ describe("write-config", () => {
       }),
     });
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("services is no longer read from config.json");
+    expect(result.stderr).toContain("ignoring APP_CONFIG.services");
     expect(result.stderr).toContain("apis.orders.baseUrl must use https");
     expect(existsSync(join(dir, "build/client/config.json"))).toBe(false);
   });
