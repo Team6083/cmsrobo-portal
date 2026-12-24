@@ -7,13 +7,13 @@ import type { JWTVerifyGetKey } from "jose";
 import {
   NewsInputSchema,
   NewsPatchSchema,
-  ServicesDocumentSchema,
   fieldErrors,
   type AdminNews,
   type Me,
   type NewsInput,
   type ServicesDocument,
 } from "../src/content-schema";
+import { ServicesDocumentSchema } from "../src/services-document";
 import { bearerToken, ExpiredToken, verifyAccessToken, type Viewer } from "./auth";
 import { cached, type ContentCache } from "./cache";
 import { auditChanges, sameContent } from "./diff";
@@ -135,8 +135,11 @@ const cf = (request: Request) => (request as Request & { cf?: { country?: string
 
 // ---- Reading for the home page ----
 
+/** Renamed when what is cached changes shape, so a new version never reads an old one's copy. */
+const SERVICES_CACHE = "services-lucide";
+
 const loadServices = (ctx: Context) =>
-  cached(ctx.deps.cache, "services", ctx.url.origin, SERVICES_CACHE_SECONDS, () => readServices(ctx.env.DB), ctx.waitUntil);
+  cached(ctx.deps.cache, SERVICES_CACHE, ctx.url.origin, SERVICES_CACHE_SECONDS, () => readServices(ctx.env.DB), ctx.waitUntil);
 
 const loadLatestNews = (ctx: Context) =>
   cached(ctx.deps.cache, "news", ctx.url.origin, NEWS_CACHE_SECONDS, () => readLatestNews(ctx.env.DB, NEWS_CACHED), ctx.waitUntil);
@@ -147,11 +150,14 @@ const homeHeaders = (kind: "services" | "news", viewer: Viewer | undefined) => (
   Vary: "Authorization",
 });
 
+/** A page from before Lucide names doesn't say so; its icon names mean other pictures. */
+const usesLucideIcons = (ctx: Context) => ctx.url.searchParams.get("icons") === "lucide";
+
 const getServices: Handler = async (ctx) => {
   await enforce(readLimiter(ctx.env, "services", cf(ctx.request)?.country), clientIp(ctx.request));
   const viewer = await optionalViewer(ctx);
   const snapshot = await loadServices(ctx);
-  return json(visibleServices(snapshot, viewer), { headers: homeHeaders("services", viewer) });
+  return json(visibleServices(snapshot, viewer, usesLucideIcons(ctx)), { headers: homeHeaders("services", viewer) });
 };
 
 const getHomeNews: Handler = async (ctx) => {
@@ -199,6 +205,12 @@ const adminGetServices: Handler = async (ctx) => {
 
 const adminPutServices: Handler = async (ctx) => {
   const viewer = await requireAdmin(ctx);
+  // If-Match alone doesn't stop an older page: it may have read the current
+  // version during a deploy or a rollback. A code of its own, so that page
+  // shows the message.
+  if (!usesLucideIcons(ctx)) {
+    throw new HttpError(400, "reload_required", "The portal has been updated: reload the page, then make the change again");
+  }
   const expected = requireIfMatch(ctx.request);
   const doc = await readBody(ctx.request, ServicesDocumentSchema);
   const current = await readServices(ctx.env.DB);
@@ -210,7 +222,7 @@ const adminPutServices: Handler = async (ctx) => {
 
   const version = await replaceServices(ctx.env.DB, doc, expected, viewer.sub, auditChanges(before, doc));
   if (version === undefined) throw versionConflict((await readServices(ctx.env.DB)).version);
-  await ctx.deps.cache.delete("services", ctx.url.origin).catch(() => {});
+  await ctx.deps.cache.delete(SERVICES_CACHE, ctx.url.origin).catch(() => {});
   ctx.log("info", "services_replaced", { actor: viewer.sub, version });
   return json(adminServices(doc, version), { headers: adminHeaders(version) });
 };

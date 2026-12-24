@@ -8,15 +8,18 @@ import { z } from "zod";
 import {
   fieldErrors,
   NewsInputSchema,
-  ServicesDocumentSchema,
   type AdminNews,
   type AdminServices,
   type FieldError,
   type NewsInput,
   type ServicesDocument,
 } from "../content-schema.ts";
+import { lucideFromOld } from "../old-icons.ts";
+import { ServicesDocumentSchema } from "../services-document.ts";
 
 export type ContentFile = {
+  /** Says the icons are Lucide names; a file without it may have the portal's old ones. */
+  icons: "lucide";
   categories: unknown[];
   services: unknown[];
   news: unknown[];
@@ -29,6 +32,7 @@ const compact = <T extends Record<string, unknown>>(value: T) =>
 /** The saved content as a file: news without the API's ids, versions and times. */
 export function contentFile(services: Omit<AdminServices, "version">, news: AdminNews[]): ContentFile {
   return {
+    icons: "lucide",
     categories: services.categories.map((category) => compact({ ...category })),
     services: services.services.map((service) => compact({ ...service })),
     news: news.map(({ text, date, url, visibility, audience }) => compact({ text, date, url, visibility, audience })),
@@ -41,9 +45,21 @@ export type ContentImport = {
   news: NewsInput[];
   /** What keeps the file from importing; nothing imports while there are any. */
   problems: FieldError[];
+  /** Old icon names in the file, and the Lucide names they were read as. */
+  renamedIcons?: { from: string; to: string }[];
 };
 
+/** A service from before Lucide names, with its icon's Lucide name; notes the change in `renamed`. */
+function withLucideIcon(service: unknown, renamed: Map<string, string>): unknown {
+  if (typeof service !== "object" || service === null || !("icon" in service)) return service;
+  const { icon } = service;
+  if (typeof icon !== "string" || lucideFromOld(icon) === icon) return service;
+  renamed.set(icon, lucideFromOld(icon));
+  return { ...service, icon: lucideFromOld(icon) };
+}
+
 const FileSchema = z.object({
+  icons: z.literal("lucide").optional(),
   categories: z.array(z.unknown()).optional(),
   services: z.array(z.unknown()).optional(),
   news: z.array(z.unknown()).optional(),
@@ -53,7 +69,9 @@ const FileSchema = z.object({
 export function readContentFile(raw: unknown): ContentImport {
   const file = FileSchema.safeParse(raw);
   if (!file.success) return { news: [], problems: fieldErrors(file.error) };
-  const { categories, services, news } = file.data;
+  const renamed = new Map<string, string>();
+  const { icons, categories, news } = file.data;
+  const services = icons === "lucide" ? file.data.services : file.data.services?.map((service) => withLucideIcon(service, renamed));
   if (categories === undefined && services === undefined && news === undefined) {
     return {
       news: [],
@@ -72,7 +90,12 @@ export function readContentFile(raw: unknown): ContentImport {
   if (!parsedNews.success) {
     problems.push(...fieldErrors(parsedNews.error).map((error) => ({ ...error, field: `news${error.field}` })));
   }
-  return { services: doc, news: parsedNews.success ? parsedNews.data : [], problems };
+  return {
+    services: doc,
+    news: parsedNews.success ? parsedNews.data : [],
+    problems,
+    ...(renamed.size > 0 && { renamedIcons: [...renamed].map(([from, to]) => ({ from, to })) }),
+  };
 }
 
 /** Same-day items are listed by descending ID. Insert the last one first to preserve file order. */

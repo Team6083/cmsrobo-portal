@@ -1,5 +1,5 @@
 // Writes api/openapi.yaml (OpenAPI 3.1) from the zod schemas in
-// src/content-schema.ts, which the Worker validates with. CI runs this and
+// src/content-schema.ts and src/services-document.ts, which the Worker validates with. CI runs this and
 // fails when the committed file differs: run `npm run openapi` after changing
 // the API.
 //
@@ -20,9 +20,9 @@ import {
   NewsInputSchema,
   NewsPatchSchema,
   NewsResponseSchema,
-  ServicesDocumentSchema,
   ServicesResponseSchema,
 } from "../src/content-schema.ts";
+import { ServicesDocumentSchema } from "../src/services-document.ts";
 
 const FILE = "api/openapi.yaml";
 
@@ -69,7 +69,7 @@ const ok = (description: string, name: keyof typeof components, headers: Record<
 const error = (description: string) => ({ $ref: `#/components/responses/${description}` });
 
 const ERRORS: Record<string, string> = {
-  BadRequest: "invalid_request: details.fields lists each problem as {field, code, message}.",
+  BadRequest: "invalid_request: details.fields lists each problem as {field, code, message}. reload_required: see PUT /admin/services.",
   Unauthenticated: "unauthenticated: the access token is missing, invalid or expired.",
   Forbidden: "forbidden: the caller is not an admin (ADMIN_ROLES).",
   NotFound: "not_found",
@@ -110,6 +110,15 @@ const document = {
     "/services": {
       get: {
         summary: "The services and categories the caller may see",
+        parameters: [
+          {
+            name: "icons",
+            in: "query",
+            description:
+              "Send lucide to get each icon's Lucide name. Without it, icon is one of the portal's twelve older names, or left out when none fits; for pages loaded before Lucide names.",
+            schema: { type: "string", enum: ["lucide"] },
+          },
+        ],
         security: [{}, { bearer: [] }],
         responses: {
           200: ok(
@@ -155,7 +164,17 @@ const document = {
         summary: "Replace every category and service",
         description: "A change that changes nothing writes nothing and keeps the ETag.",
         security: ADMIN,
-        parameters: [IF_MATCH],
+        parameters: [
+          IF_MATCH,
+          {
+            name: "icons",
+            in: "query",
+            required: true,
+            description:
+              "Says the icons are Lucide names. Without it the answer is 400 reload_required: a page from before Lucide names may mean other pictures by the same names.",
+            schema: { type: "string", enum: ["lucide"] },
+          },
+        ],
         requestBody: { required: true, ...body("ServicesDocument") },
         responses: {
           200: ok("The list as stored, with the new ETag", "AdminServices", ETAG),

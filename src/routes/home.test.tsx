@@ -27,7 +27,7 @@ let failing: boolean;
 const fetchMock = vi.fn<typeof fetch>(async (input) => {
   const url = String(input);
   if (failing) return new Response(JSON.stringify({ error: { code: "internal_error", message: "x" } }), { status: 500 });
-  const body = url.endsWith("/api/v1/services") ? { categories, services } : { items: news };
+  const body = url.endsWith("/api/v1/services?icons=lucide") ? { categories, services } : { items: news };
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 });
 
@@ -101,6 +101,9 @@ describe("Home", () => {
     expect(screen.getByText("Guides and rules.")).toBeInTheDocument();
     expect(screen.getByText("Ask an admin for access.")).toBeInTheDocument();
     expect(screen.getByText("Beta")).toBeInTheDocument();
+    // Its own icon, and the default for one without.
+    const icons = [...document.querySelectorAll("[data-icon]")].map((icon) => icon.getAttribute("data-icon"));
+    expect(icons).toEqual(["book", "link"]);
   });
 
   it("shows the services' text in the current language", async () => {
@@ -254,7 +257,7 @@ describe("Home", () => {
     profile = undefined;
     renderHome();
     await screen.findByRole("link", { name: "Open Wiki" });
-    expect(Object.keys(window.localStorage)).toContain("portal.content.services.anonymous");
+    expect(Object.keys(window.localStorage)).toContain("portal.content.v2.services.anonymous");
   });
 });
 

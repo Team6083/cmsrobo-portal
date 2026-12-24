@@ -150,6 +150,7 @@ export function ContentTransfer({
 
   const problems = pending?.content.problems ?? [];
   const doc = pending?.content.services;
+  const renamedIcons = pending?.content.renamedIcons ?? [];
 
   return (
     <>
@@ -226,6 +227,17 @@ export function ContentTransfer({
                           </Text>
                         </Stack>
                       </Checkbox.Root>
+                    )}
+                    {doc && replaceServices && renamedIcons.length > 0 && (
+                      <Alert.Root status="info" size="sm">
+                        <Alert.Indicator />
+                        <Alert.Content>
+                          <Alert.Title>{t("admin.transfer.renamedIcons")}</Alert.Title>
+                          <Alert.Description>
+                            {renamedIcons.map(({ from, to }) => `${from} → ${to}`).join(", ")}
+                          </Alert.Description>
+                        </Alert.Content>
+                      </Alert.Root>
                     )}
                     {doc && replaceServices && hasUnsaved && (
                       <Alert.Root status="warning" size="sm">

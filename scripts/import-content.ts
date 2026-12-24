@@ -15,6 +15,7 @@ import type { z } from "zod";
 
 import { newsInCreationOrder, readContentFile } from "../src/admin/transfer.ts";
 import type { CategorySchema } from "../src/content-schema.ts";
+import { oldFromLucide } from "../src/old-icons.ts";
 
 /** A SQL string literal, or NULL. */
 export function sql(value: unknown): string {
@@ -51,7 +52,7 @@ export function importSql(raw: unknown, now = new Date().toISOString()): string 
   });
   doc.data.services.forEach((service, i) => {
     lines.push(
-      `INSERT INTO services (url, name, description, note, icon, beta, category_id, position, visibility, audience) VALUES (${sql(service.url)}, ${json(service.name)}, ${json(service.description)}, ${json(service.note)}, ${sql(service.icon)}, ${sql(service.beta)}, ${sql(service.category)}, ${i}, ${sql(service.visibility)}, ${json(service.audience)});`,
+      `INSERT INTO services (url, name, description, note, icon, lucide_icon, beta, category_id, position, visibility, audience) VALUES (${sql(service.url)}, ${json(service.name)}, ${json(service.description)}, ${json(service.note)}, ${sql(service.icon && oldFromLucide(service.icon))}, ${sql(service.icon)}, ${sql(service.beta)}, ${sql(service.category)}, ${i}, ${sql(service.visibility)}, ${json(service.audience)});`,
     );
   });
   for (const item of newsInCreationOrder(content.news)) {

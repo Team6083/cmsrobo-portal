@@ -1,4 +1,5 @@
-import { NewsInputSchema, ServicesDocumentSchema, fieldErrors } from "../content-schema";
+import { NewsInputSchema, fieldErrors } from "../content-schema";
+import { ServicesDocumentSchema } from "../services-document";
 import {
   categoryIdProblem,
   effectiveVisibility,

@@ -22,6 +22,7 @@ describe("the content file", () => {
       },
     ];
     expect(contentFile(services, news)).toEqual({
+      icons: "lucide",
       ...services,
       news: [{ text: "Hello", date: "2026-12-01", visibility: "restricted", audience: { groups: ["/members"] } }],
     });
@@ -53,6 +54,21 @@ describe("the content file", () => {
     expect(read.problems).toEqual([]);
     expect(read.services).toEqual(services);
     expect(read.news).toEqual([{ text: "Hi", date: "2026-12-01", visibility: "public" }]);
+  });
+
+  it("gives an old file's icons their Lucide names, and takes an exported file's as they are", () => {
+    const withIcon = (icon: string) => [{ ...services.services[0], icon }];
+    const old = readContentFile({ ...services, services: withIcon("book") });
+    expect(old.services?.services[0].icon).toBe("book-open");
+    expect(old.renamedIcons).toEqual([{ from: "book", to: "book-open" }]);
+    const exported = readContentFile(contentFile({ ...services, services: withIcon("book") }, []));
+    expect(exported.services?.services[0].icon).toBe("book");
+    expect(exported.renamedIcons).toBeUndefined();
+  });
+
+  it("refuses an icon Lucide doesn't have", () => {
+    const read = readContentFile({ ...services, services: [{ ...services.services[0], icon: "no-such-icon" }] });
+    expect(read.problems).toEqual([expect.objectContaining({ field: "services[0].icon", code: "not_found" })]);
   });
 
   it("leaves the services alone for a file with only news", () => {

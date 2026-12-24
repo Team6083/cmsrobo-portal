@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "strict": true
   },
-  "include": ["./**/*.ts", "../src/content-schema.ts"]
+  "include": ["./**/*.ts", "../src/content-schema.ts", "../src/services-document.ts"]
 }

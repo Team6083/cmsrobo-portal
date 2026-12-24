@@ -20,9 +20,11 @@ async function fakeAdminApi(page: Page, { isAdmin = true, canEditNews }: { isAdm
     saved: [] as { ifMatch: string | undefined; body: unknown }[],
   };
   await page.route("**/api/v1/me", (route) => route.fulfill({ json: { ...ME, isAdmin, canEditNews: canEditNews ?? isAdmin } }));
-  await page.route("**/api/v1/admin/services", async (route) => {
+  await page.route(/\/api\/v1\/admin\/services(\?icons=lucide)?$/, async (route) => {
     const request = route.request();
     if (request.method() === "PUT") {
+      // The API refuses a save without it.
+      expect(new URL(request.url()).search).toBe("?icons=lucide");
       const ifMatch = request.headers()["if-match"];
       state.saved.push({ ifMatch, body: request.postDataJSON() });
       if (ifMatch !== `"${state.version}"`) {
@@ -95,6 +97,57 @@ test("an admin adds a service restricted to a group", async ({ page }) => {
   ]);
 });
 
+test("an admin picks a service's icon by searching Lucide", async ({ page }) => {
+  // From the start: it is among the first suggestions, so it may load before it is searched for.
+  const svg = page.waitForResponse((response) => /\/assets\/lucide-[\d.]+\/bot\.svg$/.test(response.url()));
+  await fakeKeycloak(page);
+  const api = await fakeAdminApi(page);
+  await openManage(page);
+  const row = page.getByRole("button", { name: "Drag Wiki to reorder" }).locator("xpath=..");
+  await expect(row.locator("[data-icon=link]")).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit Wiki" }).click();
+  const panel = page.getByRole("dialog");
+  const icon = panel.getByRole("combobox", { name: "Icon" });
+
+  // A name that doesn't exist is caught before anything is sent.
+  await icon.fill("no-such-icon");
+  await panel.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Needs fixing")).toBeVisible();
+  expect(api.saved).toHaveLength(0);
+  await page.getByRole("button", { name: "Edit Wiki" }).click();
+  await expect(panel.getByText("Lucide has no icon with this name.")).toBeVisible();
+
+  // Key by key: book is an icon too, and typing on must not lose it.
+  await icon.fill("");
+  await icon.pressSequentially("book-open");
+  await expect(icon).toHaveValue("book-open");
+  await icon.press("Backspace");
+  await expect(icon).toHaveValue("book-ope");
+
+  // Found by a tag, not its name.
+  await icon.fill("robot");
+  await panel.getByRole("option", { name: "bot", exact: true }).click();
+  await expect(icon).toHaveValue("bot");
+  expect((await svg).headers()["content-type"]).toBe("image/svg+xml");
+  await panel.getByRole("button", { name: "Done" }).click();
+  await expect(row.locator("[data-icon=bot]")).toBeVisible();
+  // Its background is the icon: high contrast must not paint it like the page's.
+  await page.emulateMedia({ forcedColors: "active" });
+  const [ink, paper] = await row.locator("[data-icon=bot]").evaluate((element) => {
+    const probe = document.body.appendChild(document.createElement("div"));
+    probe.style.cssText = "forced-color-adjust: none; background: Canvas";
+    return [getComputedStyle(element).backgroundColor, getComputedStyle(probe).backgroundColor];
+  });
+  expect(ink).not.toBe(paper);
+  await page.emulateMedia({ forcedColors: "none" });
+
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved", { exact: true }).first()).toBeVisible();
+  expect(api.saved[0].body).toMatchObject({ services: [{ name: "Wiki", icon: "bot" }] });
+});
+
 test("a service shows when its category narrows who may see it", async ({ page }) => {
   await fakeKeycloak(page);
   await fakeAdminApi(page);
@@ -155,7 +208,11 @@ test("an admin exports the content and imports a file", async ({ page }) => {
   await page.getByRole("button", { name: "Export JSON" }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^portal-content-\d{4}-\d{2}-\d{2}\.json$/);
-  expect(JSON.parse(readFileSync(await file.path(), "utf8"))).toEqual({ ...api.doc, news: [] });
+  expect(JSON.parse(readFileSync(await file.path(), "utf8"))).toEqual({
+    icons: "lucide",
+    ...api.doc,
+    news: [],
+  });
 
   // An old config.json: its other fields are ignored, every item comes in public.
   await page.getByLabel("Import JSON").setInputFiles({
@@ -165,7 +222,7 @@ test("an admin exports the content and imports a file", async ({ page }) => {
       JSON.stringify({
         orgName: "Example",
         categories: [{ id: "build", name: "Build" }],
-        services: [{ url: "https://cad.example.test/", name: "CAD", category: "build" }],
+        services: [{ url: "https://cad.example.test/", name: "CAD", icon: "book", category: "build" }],
         news: [{ text: "Hello", date: "2026-12-01" }],
       }),
     ),
@@ -173,6 +230,7 @@ test("an admin exports the content and imports a file", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Replace the categories (1) and services (1)")).toBeVisible();
   await expect(dialog.getByText("Add 1 news item")).toBeVisible();
+  await expect(dialog.getByText("book → book-open")).toBeVisible();
   await dialog.getByRole("button", { name: "Import" }).click();
 
   // News is added at once; the services wait for Save.
@@ -185,7 +243,7 @@ test("an admin exports the content and imports a file", async ({ page }) => {
   await expect(page.getByText("Saved", { exact: true }).first()).toBeVisible();
   expect(api.saved.at(-1)?.body).toEqual({
     categories: [{ id: "build", name: "Build", visibility: "public" }],
-    services: [{ url: "https://cad.example.test/", name: "CAD", beta: false, category: "build", visibility: "public" }],
+    services: [{ url: "https://cad.example.test/", name: "CAD", icon: "book-open", beta: false, category: "build", visibility: "public" }],
   });
 });
 

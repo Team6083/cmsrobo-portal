@@ -6,7 +6,7 @@
         "url": "https://wiki.example.test/",
         "name": "Wiki",
         "description": { "en": "Guides and rules.", "zh-TW": "教學與規範。" },
-        "icon": "book",
+        "icon": "book-open",
         "beta": false
       },
       {

@@ -10,6 +10,8 @@ import type {
   ServicesResponse,
   Visibility,
 } from "../src/content-schema";
+import { oldFromLucide } from "../src/old-icons";
+import { isLucideIcon } from "../src/services-document";
 import { hasAnyRole, inAnyGroup, type Viewer } from "./auth";
 import type { StoredNews } from "./store";
 
@@ -33,9 +35,10 @@ export function canSee(item: Visible, viewer: Viewer | undefined): boolean {
 
 /**
  * The services the viewer may see, and the categories that still have one. A
- * service in a category needs both its own and its category's permission.
+ * service in a category needs both its own and its category's permission. A
+ * page from before Lucide names refuses any but the old ones, so it gets those.
  */
-export function visibleServices(doc: ServicesDocument, viewer: Viewer | undefined): ServicesResponse {
+export function visibleServices(doc: ServicesDocument, viewer: Viewer | undefined, lucideIcons = true): ServicesResponse {
   const categories = new Map(doc.categories.map((category) => [category.id, category]));
   const services: PublicService[] = doc.services
     .filter((service) => {
@@ -48,6 +51,13 @@ export function visibleServices(doc: ServicesDocument, viewer: Viewer | undefine
       const shown: Omit<typeof service, "visibility" | "audience"> & Partial<typeof service> = { ...service };
       delete shown.visibility;
       delete shown.audience;
+      if (shown.icon !== undefined) {
+        // Without a name for it (Lucide has dropped it since, or it is new to
+        // an older page), the page shows its default.
+        const icon = lucideIcons ? (isLucideIcon(shown.icon) ? shown.icon : undefined) : oldFromLucide(shown.icon);
+        if (icon === undefined) delete shown.icon;
+        else shown.icon = icon;
+      }
       return shown;
     });
   const used = new Set(services.map((service) => service.category));
