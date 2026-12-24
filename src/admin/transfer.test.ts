@@ -60,8 +60,10 @@ describe("the content file", () => {
     const withIcon = (icon: string) => [{ ...services.services[0], icon }];
     const old = readContentFile({ ...services, services: withIcon("book") });
     expect(old.services?.services[0].icon).toBe("book-open");
+    expect(old.renamedIcons).toEqual([{ from: "book", to: "book-open" }]);
     const exported = readContentFile(contentFile({ ...services, services: withIcon("book") }, []));
     expect(exported.services?.services[0].icon).toBe("book");
+    expect(exported.renamedIcons).toBeUndefined();
   });
 
   it("refuses an icon Lucide doesn't have", () => {

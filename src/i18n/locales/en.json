@@ -209,6 +209,7 @@
       "newsAdded_one": "Added {{count}} news item",
       "newsAdded_other": "Added {{count}} news items",
       "newsFailed": "Stopped after adding {{count}} news items",
+      "renamedIcons": "The file doesn't say its icons are Lucide names, so these were read as the portal's older names:",
       "replacesUnsaved": "This replaces the changes you haven't saved yet.",
       "adding": "Adding news: {{done}} of {{total}}…",
       "waiting": "Added {{done}} of {{total}}. The API takes 10 changes a minute: going on in a minute…"

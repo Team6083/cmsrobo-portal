@@ -103,8 +103,9 @@ const STORAGE_PREFIX = "portal.content.";
  */
 const storageFor = (sub: string | undefined) => (sub ? window.sessionStorage : window.localStorage);
 
+/** v2: a copy from before Lucide icon names would show the wrong icons. */
 const storageKey = (kind: string, sub: string | undefined) =>
-  `${STORAGE_PREFIX}${kind}.${sub ?? "anonymous"}`;
+  `${STORAGE_PREFIX}v2.${kind}.${sub ?? "anonymous"}`;
 
 function readStored<S extends z.ZodType>(
   storage: Storage,
@@ -156,7 +157,9 @@ export function contentChanged() {
 }
 
 const HOME = {
-  services: { path: "/services", schema: ServicesResponseSchema },
+  // icons=lucide: without it the API gives the names pages had before Lucide's.
+  // It also keeps the browser from answering with a copy cached back then.
+  services: { path: "/services?icons=lucide", schema: ServicesResponseSchema },
   news: { path: "/news", schema: NewsResponseSchema },
 } as const;
 

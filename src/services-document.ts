@@ -40,18 +40,3 @@ export const ServicesDocumentSchema = z
       }
     });
   });
-
-/**
- * The portal's own icon names from before it took Lucide's, and the Lucide
- * icon each one showed. Some are also Lucide names, of another picture
- * (book, folder), so only content known to be old may go through this.
- * migrations/0002_lucide_icons.sql did the same to the database.
- */
-export const OLD_ICONS: Readonly<Record<string, string>> = {
-  book: "book-open",
-  chart: "chart-line",
-  folder: "folder-git-2",
-  key: "key-round",
-  message: "messages-square",
-  scan: "scan-barcode",
-};

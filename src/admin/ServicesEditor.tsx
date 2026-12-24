@@ -78,7 +78,7 @@ import {
   type ServicesForm,
   type TextForm,
 } from "./forms";
-import { iconNameFrom } from "./icon-search";
+import { iconNameFrom } from "./icon-name";
 import { IconField } from "./IconField";
 
 const QUERY_KEY = ["admin", "services"];

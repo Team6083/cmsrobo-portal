@@ -35,9 +35,9 @@ describe("importSql", () => {
     expect(db.prepare("SELECT id, name, position, visibility FROM categories").all()).toEqual([
       { id: "docs", name: '{"en":"Documents","zh-TW":"文件"}', position: 0, visibility: "public" },
     ]);
-    expect(db.prepare("SELECT url, name, icon, beta, category_id, position, visibility FROM services ORDER BY position").all()).toEqual([
-      { url: "https://wiki.example.org/", name: '"Wiki\'s"', icon: "book-open", beta: 0, category_id: "docs", position: 0, visibility: "public" },
-      { url: "https://chat.example.org/", name: '"Chat"', icon: null, beta: 1, category_id: null, position: 1, visibility: "public" },
+    expect(db.prepare("SELECT url, name, icon, lucide_icon, beta, category_id, position, visibility FROM services ORDER BY position").all()).toEqual([
+      { url: "https://wiki.example.org/", name: '"Wiki\'s"', icon: "book", lucide_icon: "book-open", beta: 0, category_id: "docs", position: 0, visibility: "public" },
+      { url: "https://chat.example.org/", name: '"Chat"', icon: null, lucide_icon: null, beta: 1, category_id: null, position: 1, visibility: "public" },
     ]);
     expect(db.prepare("SELECT text, date, url, visibility, version FROM news").all()).toEqual([
       { text: '"Lab cleanup"', date: "2026-12-18", url: "https://wiki.example.org/cleanup", visibility: "public", version: 1 },

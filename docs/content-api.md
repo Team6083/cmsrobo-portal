@@ -38,6 +38,8 @@ A service's `icon` is the name of a [Lucide icon](https://lucide.dev/icons), suc
 
 The build copies the SVGs from the `lucide-static` package to `/assets/lucide-<version>/`, and a page loads only the ones it shows. After updating `lucide-static`, run `npm run icons` and commit `src/lucide-names.ts`; CI fails when it is out of date. A saved name that a new version no longer has shows as `link`, and the Manage page asks for another at the next save.
 
+`lucide_icon` in D1 holds the name. `icon` keeps the portal's older name for the same picture, where there is one, so code from before Lucide names still works during a deploy or after a rollback. `GET /services` gives those older names too unless asked for `?icons=lucide`, for pages loaded before.
+
 ## Endpoints
 
 | Endpoint | Who | Notes |
@@ -101,7 +103,7 @@ Importing checks every item with the API's own rules (`src/admin/transfer.ts`, s
 - The file's categories and services replace the editor's as unsaved changes, unsaved edits already there included (the dialog says so): look them over and press Save, or discard them. A file without either leaves them alone.
 - Its news is added at once, skipping items already there with the same date and text. Each item is one write, and a person may write 10 times a minute: past 10 items the import waits a minute and goes on by itself.
 
-An old `config.json` imports as it is: its other fields are ignored and every item without a `visibility` is public. An export says `"icons": "lucide"`; in a file without that, the names the portal used before Lucide's (`book`, `chart`, `folder`, `key`, `message`, `scan`) become the Lucide names of the same pictures.
+An old `config.json` imports as it is: its other fields are ignored and every item without a `visibility` is public. An export says `"icons": "lucide"`; in a file without that, the names the portal used before Lucide's (`book`, `chart`, `folder`, `key`, `message`, `scan`) become the Lucide names of the same pictures, and the import dialog lists them.
 
 ## Moving content out of an old config.json
 

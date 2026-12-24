@@ -110,6 +110,15 @@ const document = {
     "/services": {
       get: {
         summary: "The services and categories the caller may see",
+        parameters: [
+          {
+            name: "icons",
+            in: "query",
+            description:
+              "Send lucide to get each icon's Lucide name. Without it, icon is one of the portal's twelve older names, or left out when none fits; for pages loaded before Lucide names.",
+            schema: { type: "string", enum: ["lucide"] },
+          },
+        ],
         security: [{}, { bearer: [] }],
         responses: {
           200: ok(

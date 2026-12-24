@@ -7,7 +7,8 @@ import { Trans, useTranslation } from "react-i18next";
 import { DEFAULT_ICON, LucideIcon } from "../services";
 import { isLucideIcon } from "../services-document";
 import { useFieldError } from "./fields";
-import { iconNameFrom, searchIcons, type IconTags } from "./icon-search";
+import { iconNameFrom } from "./icon-name";
+import { searchIcons, type IconTags } from "./icon-search";
 
 /** A Lucide icon's name, typed or picked from the ones that match. */
 export function IconField({ name, label }: { name: string; label: string }) {
@@ -37,6 +38,8 @@ export function IconField({ name, label }: { name: string; label: string }) {
           if (event.value[0]) onChange(event.value[0]);
         }}
         allowCustomValue
+        // "replace" would empty the input when typing on past a name that is an icon (book-open).
+        selectionBehavior="preserve"
         openOnClick
         invalid={!!error}
       >

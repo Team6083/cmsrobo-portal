@@ -14,7 +14,7 @@ import {
   type LocalizedText,
   type Visibility,
 } from "../content-schema";
-import { iconNameFrom } from "./icon-search";
+import { iconNameFrom } from "./icon-name";
 
 export type TextForm = { en: string; zh: string };
 export type VisibilityForm = {

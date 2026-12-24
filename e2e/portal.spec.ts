@@ -35,12 +35,12 @@ test("shows the not-found page for an unknown path", async ({ page }) => {
 });
 
 test("keeps the page working when the content API fails", async ({ page }) => {
-  await page.route("**/api/v1/services", (route) =>
+  await page.route("**/api/v1/services?*", (route) =>
     route.fulfill({ status: 500, json: { error: { code: "internal_error", message: "x" } } }),
   );
   await page.goto("/");
   await expect(page.getByText("Couldn't load the services.")).toBeVisible();
-  await page.unroute("**/api/v1/services");
+  await page.unroute("**/api/v1/services?*");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("link", { name: "Open Wiki" })).toBeVisible();
 });

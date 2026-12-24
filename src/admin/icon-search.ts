@@ -2,6 +2,7 @@
 // bot) once lucide-static's tags have loaded.
 
 import { LUCIDE_NAMES } from "../lucide-names";
+import { iconNameFrom } from "./icon-name";
 
 export type IconTags = Readonly<Record<string, readonly string[]>>;
 
@@ -10,9 +11,6 @@ const SUGGESTED = [
   "link", "archive", "book-open", "bot", "calendar", "chart-line", "clock", "folder-git-2", "key-round", "mail",
   "messages-square", "package", "printer", "scan-barcode", "shopping-cart", "tag", "users", "wrench",
 ];
-
-/** The name someone meant: "Shopping Cart" is shopping-cart. */
-export const iconNameFrom = (typed: string) => typed.trim().toLowerCase().replace(/[\s_]+/g, "-");
 
 /** Best first: the name itself, names starting with it, with a word starting with it, containing it, then tags. */
 export function searchIcons(typed: string, tags: IconTags = {}, limit = 40): string[] {

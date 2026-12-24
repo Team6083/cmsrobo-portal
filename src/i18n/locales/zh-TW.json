@@ -209,6 +209,7 @@
       "newsAdded_one": "已新增 {{count}} 則公告",
       "newsAdded_other": "已新增 {{count}} 則公告",
       "newsFailed": "新增了 {{count}} 則公告後停止",
+      "renamedIcons": "檔案沒有標明圖示用的是 Lucide 名稱，所以這些當成 portal 的舊名稱轉換：",
       "replacesUnsaved": "這會取代畫面上還沒儲存的修改。",
       "adding": "正在新增公告：{{done}} / {{total}}…",
       "waiting": "已新增 {{done}} / {{total}} 則。API 每分鐘最多接受 10 次修改，一分鐘後會自動繼續…"

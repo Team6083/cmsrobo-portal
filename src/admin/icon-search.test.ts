@@ -1,4 +1,5 @@
-import { iconNameFrom, searchIcons } from "./icon-search";
+import { iconNameFrom } from "./icon-name";
+import { searchIcons } from "./icon-search";
 
 describe("searchIcons", () => {
   it("puts the name itself first, then names that start with it", () => {

@@ -12,6 +12,7 @@ import type {
   ServicesDocument,
   Visibility,
 } from "../src/content-schema";
+import { lucideFromOld, oldFromLucide } from "../src/old-icons";
 import type { Viewer } from "./auth";
 import { auditChanges, type Change } from "./diff";
 
@@ -36,6 +37,7 @@ type ServiceRow = {
   description: string | null;
   note: string | null;
   icon: string | null;
+  lucide_icon: string | null;
   beta: number;
   category_id: string | null;
   visibility: Visibility;
@@ -76,7 +78,8 @@ function toService(row: ServiceRow): Service {
     name: parse<LocalizedText>(row.name)!,
     description: parse<LocalizedText>(row.description),
     note: parse<LocalizedText>(row.note),
-    icon: row.icon ?? undefined,
+    // Written by code from before lucide_icon, a row has only the old name.
+    icon: row.lucide_icon ?? (row.icon === null ? undefined : lucideFromOld(row.icon)),
     beta: row.beta === 1,
     category: row.category_id ?? undefined,
     visibility: row.visibility,
@@ -103,7 +106,7 @@ export async function readServices(db: D1Database): Promise<ServicesSnapshot> {
     db.prepare("SELECT version FROM services_version WHERE id = 1"),
     db.prepare("SELECT id, name, visibility, audience FROM categories ORDER BY position"),
     db.prepare(
-      "SELECT url, name, description, note, icon, beta, category_id, visibility, audience FROM services ORDER BY position",
+      "SELECT url, name, description, note, icon, lucide_icon, beta, category_id, visibility, audience FROM services ORDER BY position",
     ),
   ]);
   return {
@@ -139,7 +142,8 @@ export async function replaceServices(
     name: stringify(service.name),
     description: stringify(service.description),
     note: stringify(service.note),
-    icon: service.icon ?? null,
+    icon: (service.icon && oldFromLucide(service.icon)) ?? null,
+    lucideIcon: service.icon ?? null,
     beta: service.beta ? 1 : 0,
     category: service.category ?? null,
     visibility: service.visibility,
@@ -161,9 +165,10 @@ export async function replaceServices(
       .bind(writeId, JSON.stringify(categories)),
     db
       .prepare(
-        `INSERT INTO services (url, name, description, note, icon, beta, category_id, position, visibility, audience)
+        `INSERT INTO services (url, name, description, note, icon, lucide_icon, beta, category_id, position, visibility, audience)
          SELECT json_extract(value, '$.url'), json_extract(value, '$.name'), json_extract(value, '$.description'),
-                json_extract(value, '$.note'), json_extract(value, '$.icon'), json_extract(value, '$.beta'),
+                json_extract(value, '$.note'), json_extract(value, '$.icon'),
+                json_extract(value, '$.lucideIcon'), json_extract(value, '$.beta'),
                 json_extract(value, '$.category'), CAST(key AS INTEGER),
                 json_extract(value, '$.visibility'), json_extract(value, '$.audience')
          FROM json_each(?2) WHERE ${IF_OURS}`,

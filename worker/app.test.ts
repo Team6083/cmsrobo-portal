@@ -27,7 +27,7 @@ const doc: ServicesDocument = {
     },
   ],
   services: [
-    { url: "https://wiki.example.test/", name: "Wiki", icon: "book", beta: false, category: "docs", visibility: "public" },
+    { url: "https://wiki.example.test/", name: "Wiki", icon: "book-open", beta: false, category: "docs", visibility: "public" },
     { url: "https://chat.example.test/", name: "Chat", beta: true, visibility: "signed_in" },
     {
       url: "https://finance.example.test/",
@@ -154,12 +154,33 @@ describe("service icons", () => {
     }
   });
 
+  const shown = async (query: string) => {
+    h.cache.store.clear();
+    const response = await h.call(`/api/v1/services${query}`);
+    return ((await response.json()) as { services: { icon?: string }[] }).services.map((service) => service.icon);
+  };
+
   it("leaves out a stored name Lucide has dropped, so the page shows its default", async () => {
     await seedServices(withIcon("bot"));
-    await env.DB.prepare("UPDATE services SET icon = 'dropped-icon'").run();
-    h.cache.store.clear();
-    const { services } = (await (await h.call("/api/v1/services")).json()) as { services: object[] };
-    expect(services).toEqual([{ url: "https://bot.example.test/", name: "Bot", beta: false }]);
+    expect(await shown("?icons=lucide")).toEqual(["bot"]);
+    await env.DB.prepare("UPDATE services SET lucide_icon = 'dropped-icon'").run();
+    expect(await shown("?icons=lucide")).toEqual([undefined]);
+  });
+
+  it("reads a row written before lucide_icon", async () => {
+    await seedServices(withIcon("bot"));
+    await env.DB.prepare("UPDATE services SET lucide_icon = NULL, icon = 'chart'").run();
+    expect(await shown("?icons=lucide")).toEqual(["chart-line"]);
+  });
+
+  it("gives an older page, and an older Worker, only the names they know", async () => {
+    await seedServices(withIcon("book-open"));
+    expect(await shown("")).toEqual(["book"]);
+    expect(await env.DB.prepare("SELECT icon FROM services").first("icon")).toBe("book");
+    await env.DB.prepare("UPDATE services_version SET version = 1").run();
+    await seedServices(withIcon("bot"));
+    expect(await shown("")).toEqual([undefined]);
+    expect(await env.DB.prepare("SELECT icon FROM services").first("icon")).toBeNull();
   });
 });
 
@@ -167,13 +188,13 @@ describe("GET /api/v1/services", () => {
   beforeEach(() => seedServices());
 
   it("shows visitors the public services, in categories that still have one", async () => {
-    const response = await h.call("/api/v1/services");
+    const response = await h.call("/api/v1/services?icons=lucide");
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("public, max-age=3600, stale-while-revalidate=86400");
     expect(response.headers.get("Vary")).toBe("Authorization");
     expect(await response.json()).toEqual({
       categories: [{ id: "docs", name: { en: "Documents", "zh-TW": "文件" } }],
-      services: [{ url: "https://wiki.example.test/", name: "Wiki", icon: "book", beta: false, category: "docs" }],
+      services: [{ url: "https://wiki.example.test/", name: "Wiki", icon: "book-open", beta: false, category: "docs" }],
     });
   });
 
@@ -429,12 +450,12 @@ describe("managing services", () => {
 
   it("replaces the whole list, records who changed what, and drops the cached copy", async () => {
     await h.call("/api/v1/services");
-    expect(h.cache.store.has("services")).toBe(true);
+    expect(h.cache.store.has("services-lucide")).toBe(true);
 
     const response = await put(doc, '"1"');
     expect(response.status).toBe(200);
     expect(response.headers.get("ETag")).toBe('"2"');
-    expect(h.cache.store.has("services")).toBe(false);
+    expect(h.cache.store.has("services-lucide")).toBe(false);
 
     const audit = await env.DB.prepare("SELECT * FROM audit_log").all<Record<string, string>>();
     expect(audit.results).toHaveLength(1);

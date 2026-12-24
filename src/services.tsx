@@ -21,6 +21,8 @@ export function LucideIcon({ name, ...props }: { name: string } & HTMLChakraProp
       flexShrink="0"
       boxSize="4"
       bg="currentColor"
+      // High contrast would paint the background, which is the icon, like the page's.
+      css={{ "@media (forced-colors: active)": { forcedColorAdjust: "none", bg: "CanvasText" } }}
       {...props}
       style={{ mask }}
     />
