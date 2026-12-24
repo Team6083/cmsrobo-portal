@@ -99,7 +99,7 @@ export function ServicesEditor() {
       </Center>
     );
   }
-  if (query.isError) {
+  if (!query.data || isApiError(query.error, "unauthenticated") || isApiError(query.error, "forbidden")) {
     return (
       <Alert.Root status="error">
         <Alert.Indicator />
@@ -113,8 +113,7 @@ export function ServicesEditor() {
       </Alert.Root>
     );
   }
-  // A new version (after saving or reloading) starts a fresh form.
-  return <ServicesFormView key={query.data.etag} current={query.data} />;
+  return <ServicesFormView latest={query.data} />;
 }
 
 type Editing =
@@ -132,19 +131,24 @@ function useDisplay() {
     (zh ? text?.zh || text?.en : text?.en || text?.zh)?.trim() ?? "";
 }
 
-function ServicesFormView({ current }: { current: Versioned<AdminServices> }) {
+function ServicesFormView({ latest }: { latest: Versioned<AdminServices> }) {
+  // Keep the draft and its original If-Match together across background refreshes.
+  const [current, setCurrent] = useState(latest);
+  const newer = latest.data.version > current.data.version;
   const { t } = useTranslation();
   const tokens = useTokenSource();
   const queryClient = useQueryClient();
   const errorMessage = useApiErrorMessage();
   const form = useForm<ServicesForm, unknown, ServicesDocument>({
-    defaultValues: servicesToForm(current.data),
+    values: servicesToForm(current.data),
     resolver: schemaResolver(servicesFromForm, ServicesDocumentSchema),
   });
   const services = useFieldArray({ control: form.control, name: "services" });
   const categories = useFieldArray({ control: form.control, name: "categories" });
   const [editing, setEditing] = useState<Editing | null>(null);
   const { isDirty, isSubmitted, isValid } = form.formState;
+
+  if (newer && !isDirty && !editing) setCurrent(latest);
 
   // Leaving the page with changes asks first.
   useEffect(() => {
@@ -157,7 +161,7 @@ function ServicesFormView({ current }: { current: Versioned<AdminServices> }) {
   const save = useMutation({
     mutationFn: (doc: ServicesDocument) => adminApi.saveServices(tokens, doc, current.etag),
     onSuccess: (saved) => {
-      // Saving nothing new keeps the version, and so this form: start it over.
+      setCurrent(saved);
       form.reset(servicesToForm(saved.data));
       queryClient.setQueryData(QUERY_KEY, saved);
       contentChanged();
@@ -166,7 +170,7 @@ function ServicesFormView({ current }: { current: Versioned<AdminServices> }) {
     },
     onError: (error) => {
       if (isApiError(error, "version_conflict")) {
-        toaster.error({ title: t("admin.conflict"), description: t("admin.conflictDescription") });
+        toaster.error({ title: t("admin.conflict") });
         void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
         return;
       }
@@ -216,6 +220,13 @@ function ServicesFormView({ current }: { current: Versioned<AdminServices> }) {
             </HStack>
           </HStack>
 
+          {newer && isDirty && (
+            <Alert.Root status="warning">
+              <Alert.Indicator />
+              <Alert.Description>{t("admin.services.newer")}</Alert.Description>
+            </Alert.Root>
+          )}
+
           <ServiceList
             services={services}
             categories={categories}
@@ -251,7 +262,7 @@ function ServicesFormView({ current }: { current: Versioned<AdminServices> }) {
               <Button variant="ghost" onClick={() => form.reset()} disabled={!isDirty}>
                 {t("admin.discard")}
               </Button>
-              <Button type="submit" colorPalette="brand" loading={save.isPending}>
+              <Button type="submit" colorPalette="brand" loading={save.isPending} disabled={newer}>
                 {t("admin.save")}
               </Button>
             </HStack>

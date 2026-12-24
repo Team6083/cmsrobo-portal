@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AdminNews, ServicesDocument } from "../src/content-schema";
+import { NEWS_CACHED } from "./app";
 import {
   adminToken,
   newsEditorToken,
@@ -305,6 +306,32 @@ describe("GET /api/v1/news", () => {
     expect(member.headers.get("Cache-Control")).toBe("private, max-age=60");
     const body = (await member.json()) as { items: Record<string, unknown>[] };
     expect(body.items[0]).toEqual({ id: expect.any(Number), text: "Members only", date: "2026-12-10" });
+  });
+
+  it("finds visible news beyond the cached page, including role and subgroup matches", async () => {
+    const date = "2026-12-01";
+    for (let i = 1; i <= 5; i++) await createNews({ text: `Public ${i}`, date });
+    await createNews({ text: "Member", date, visibility: "signed_in" });
+    await createNews({ text: "Role", date, visibility: "restricted", audience: { roles: ["mentor"] } });
+    await createNews({ text: "Group", date, visibility: "restricted", audience: { groups: ["/team"] } });
+    await env.DB.prepare(
+      `INSERT INTO news (text, date, visibility, audience, created_at, updated_at)
+       SELECT '"Hidden"', ?1, 'restricted', '{"groups":["/tea"]}', ?1, ?1 FROM json_each(?2)`,
+    )
+      .bind(date, JSON.stringify(Array(NEWS_CACHED).fill(0)))
+      .run();
+    await createNews({ text: "Newest", date });
+
+    const titles = async (caller: Harness, headers: Record<string, string> = {}) => {
+      const response = await caller.call("/api/v1/news", { headers });
+      const body = (await response.json()) as { items: { text: string }[] };
+      return body.items.map((item) => item.text);
+    };
+    const publicTitles = ["Newest", "Public 5", "Public 4", "Public 3", "Public 2"];
+    expect(await titles(h)).toEqual(publicTitles);
+    const headers = bearer(await token({ realm_access: { roles: ["mentor"] }, groups: ["/team/design"] }));
+    expect(await titles(h, headers)).toEqual(["Newest", "Group", "Role", "Member", "Public 5"]);
+    expect(await titles(harness({ ALLOWED_ROLES: "staff" }), headers)).toEqual(publicTitles);
   });
 
   it("is cached for a minute in public", async () => {

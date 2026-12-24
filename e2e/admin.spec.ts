@@ -291,7 +291,30 @@ test("a news import past the write limit waits and goes on", async ({ page }) =>
   expect(created).toHaveLength(12);
 });
 
-test("a save that lost to someone else's reloads the latest version", async ({ page }) => {
+test("a background refresh keeps the draft until the admin discards it", async ({ page }) => {
+  await page.clock.install();
+  await fakeKeycloak(page);
+  const api = await fakeAdminApi(page);
+  await openManage(page);
+
+  await page.getByRole("button", { name: "Edit Wiki" }).click();
+  await page.getByRole("dialog").getByRole("textbox", { name: "Name · English" }).fill("Team wiki");
+  await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
+
+  api.version = 5;
+  api.doc.services[0].name = "Updated wiki";
+  await page.clock.fastForward(61_000);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
+
+  await expect(page.getByText("Someone else saved a newer version", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit Team wiki" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Discard changes" }).click();
+  await expect(page.getByRole("button", { name: "Edit Updated wiki" })).toBeVisible();
+  expect(api.saved).toHaveLength(0);
+});
+
+test("a save conflict keeps the draft until the admin discards it", async ({ page }) => {
   await fakeKeycloak(page);
   const api = await fakeAdminApi(page);
   await openManage(page);
@@ -305,6 +328,10 @@ test("a save that lost to someone else's reloads the latest version", async ({ p
   await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Someone else changed this first")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit Team wiki" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  expect(api.saved.at(-1)?.ifMatch).toBe('"4"');
+  await page.getByRole("button", { name: "Discard changes" }).click();
   await expect(page.getByText("wiki2.example.test")).toBeVisible();
 });
 

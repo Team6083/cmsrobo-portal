@@ -120,6 +120,7 @@
       "idTaken": "Another category has this ID."
     },
     "services": {
+      "newer": "Someone else saved a newer version. Copy your edits before choosing Discard changes to load it.",
       "title": "Services",
       "description": "In the order they show. A service in a category shows only to people who may see both.",
       "add": "Add service",

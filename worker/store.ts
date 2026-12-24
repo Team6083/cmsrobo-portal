@@ -13,6 +13,7 @@ import type {
   ServicesDocument,
   Visibility,
 } from "../src/content-schema";
+import type { Viewer } from "./auth";
 import { auditChanges, type Change } from "./diff";
 
 export type ServicesSnapshot = ServicesDocument & { version: number };
@@ -186,6 +187,33 @@ export async function readLatestNews(db: D1Database, limit: number): Promise<Sto
   const { results } = await db
     .prepare(`SELECT ${NEWS_COLUMNS} FROM news ORDER BY date DESC, id DESC LIMIT ?1`)
     .bind(limit)
+    .all<NewsRow>();
+  return results.map(toNews);
+}
+
+/**
+ * When the shared cache has too few matches, search the full feed in one
+ * query, even if thousands of hidden rows precede the first match. Mirror
+ * canSee here to apply LIMIT after filtering. visibleNews checks again
+ * before returning any rows. Admins always see the entire cached page.
+ */
+export async function readMatchingNews(db: D1Database, viewer: Viewer | undefined, limit: number): Promise<StoredNews[]> {
+  if (viewer?.isAdmin) return readLatestNews(db, limit);
+  const { results } = await db
+    .prepare(
+      `SELECT ${NEWS_COLUMNS} FROM news
+       WHERE visibility = 'public' OR (?1 AND (
+         visibility = 'signed_in' OR (visibility = 'restricted' AND (
+           EXISTS (SELECT 1 FROM json_each(news.audience, '$.roles') wanted
+                   JOIN json_each(?2) held ON held.value = wanted.value)
+           OR EXISTS (SELECT 1 FROM json_each(news.audience, '$.groups') wanted
+                      JOIN json_each(?3) held ON held.value = wanted.value
+                        OR instr(held.value, wanted.value || '/') = 1)
+         ))
+       ))
+       ORDER BY date DESC, id DESC LIMIT ?4`,
+    )
+    .bind(viewer?.allowed ? 1 : 0, JSON.stringify(viewer?.roles ?? []), JSON.stringify(viewer?.groups ?? []), limit)
     .all<NewsRow>();
   return results.map(toNews);
 }

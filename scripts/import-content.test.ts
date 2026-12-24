@@ -48,6 +48,13 @@ describe("importSql", () => {
     ]);
   });
 
+  it("preserves the file order for news on the same date", () => {
+    const db = database();
+    const news = ["C", "B", "A"].map((text) => ({ text, date: "2026-12-18" }));
+    db.exec(importSql({ news }));
+    expect(db.prepare("SELECT json_extract(text, '$') AS text, date FROM news ORDER BY date DESC, id DESC").all()).toEqual(news);
+  });
+
   it("refuses to run on a database that already has content", () => {
     const db = database();
     db.exec(importSql(old));

@@ -35,6 +35,14 @@ describe("the content file", () => {
     expect(read.news).toEqual([{ text: "Hi", date: "2026-12-01", visibility: "public" }]);
   });
 
+  it("recreates same-day news oldest first so the highest new ID still belongs to the first item", () => {
+    const news = ["C", "B", "A"].map((text, index) => ({
+      id: 3 - index, version: 1, text, date: "2026-12-01", visibility: "public" as const, createdAt: "x", updatedAt: "x",
+    }));
+    const read = readContentFile(contentFile(services, news));
+    expect(newNews([], read.news).map((item) => item.text)).toEqual(["A", "B", "C"]);
+  });
+
   it("imports an old config.json: everything public, the rest of the file ignored", () => {
     const read = readContentFile({
       oidc: { authority: "https://auth.example.test" },

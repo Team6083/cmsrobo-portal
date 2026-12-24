@@ -14,7 +14,7 @@ import {
   type FieldError,
   type NewsInput,
   type ServicesDocument,
-} from "../content-schema";
+} from "../content-schema.ts";
 
 export type ContentFile = {
   categories: unknown[];
@@ -75,15 +75,19 @@ export function readContentFile(raw: unknown): ContentImport {
   return { services: doc, news: parsedNews.success ? parsedNews.data : [], problems };
 }
 
-/** The imported news not already there: the same date and text count as there. */
+/** Same-day items are listed by descending ID. Insert the last one first to preserve file order. */
+export const newsInCreationOrder = (items: readonly NewsInput[]) => [...items].reverse();
+
+/** The imported news not already there, in creation order. The same date and text count as there. */
 export function newNews(existing: Pick<AdminNews, "date" | "text">[], incoming: NewsInput[]): NewsInput[] {
   const key = (item: Pick<NewsInput, "date" | "text">) => `${item.date} ${JSON.stringify(item.text)}`;
   const seen = new Set(existing.map(key));
-  return incoming.filter((item) => {
+  const fresh = incoming.filter((item) => {
     if (seen.has(key(item))) return false;
     seen.add(key(item));
     return true;
   });
+  return newsInCreationOrder(fresh);
 }
 
 /** A file name with today's date. */

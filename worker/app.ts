@@ -39,6 +39,7 @@ import {
   getNews,
   listNews,
   readLatestNews,
+  readMatchingNews,
   readServices,
   replaceServices,
   updateNews,
@@ -46,7 +47,7 @@ import {
   type ServicesSnapshot,
   type StoredNews,
 } from "./store";
-import { visibleNews, visibleServices } from "./visibility";
+import { NEWS_SHOWN, visibleNews, visibleServices } from "./visibility";
 
 export type Deps = {
   /** The keys to check tokens from this issuer with. */
@@ -157,7 +158,12 @@ const getHomeNews: Handler = async (ctx) => {
   await enforce(readLimiter(ctx.env, "news", cf(ctx.request)?.country), clientIp(ctx.request));
   const viewer = await optionalViewer(ctx);
   const items = await loadLatestNews(ctx);
-  return json(visibleNews(items, viewer), { headers: homeHeaders("news", viewer) });
+  let news = visibleNews(items, viewer);
+  if (items.length === NEWS_CACHED && news.items.length < NEWS_SHOWN) {
+    // Use a single fresh snapshot instead of mixing cached and current rows.
+    news = visibleNews(await readMatchingNews(ctx.env.DB, viewer, NEWS_SHOWN), viewer);
+  }
+  return json(news, { headers: homeHeaders("news", viewer) });
 };
 
 const getMe: Handler = async (ctx) => {
