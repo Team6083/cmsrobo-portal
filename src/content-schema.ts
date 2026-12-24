@@ -5,23 +5,6 @@
 
 import { z } from "zod";
 
-/** The icons a service may name. */
-export const SERVICE_ICONS = [
-  "archive",
-  "book",
-  "chart",
-  "clock",
-  "folder",
-  "key",
-  "link",
-  "mail",
-  "message",
-  "printer",
-  "scan",
-  "tag",
-] as const;
-export type ServiceIcon = (typeof SERVICE_ICONS)[number];
-
 /** Who may see an item. */
 export const VISIBILITIES = ["public", "signed_in", "restricted"] as const;
 export type Visibility = (typeof VISIBILITIES)[number];
@@ -29,7 +12,8 @@ export type Visibility = (typeof VISIBILITIES)[number];
 /** A field-level problem, as the team's API error format lists them in details.fields. */
 export type FieldError = { field: string; code: string; message: string };
 
-const custom = (code: string, message: string) => ({ code: "custom" as const, message, params: { code } });
+/** A problem as zod reports it, with the code the API gives it. */
+export const custom = (code: string, message: string) => ({ code: "custom" as const, message, params: { code } });
 
 /** A non-empty string without leading or trailing whitespace, which the server never trims. */
 function text(max: number) {
@@ -120,13 +104,18 @@ export const CategorySchema = z
   .superRefine(checkVisibility);
 export type Category = z.infer<typeof CategorySchema>;
 
+/** Its form only: src/services-document.ts knows which names exist. */
+const IconSchema = text(64)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "A Lucide icon's name, such as book-open")
+  .meta({ description: "The name of a Lucide icon (https://lucide.dev/icons), such as book-open. Default: link." });
+
 export const ServiceSchema = z
   .strictObject({
     url: WebUrlSchema,
     name: LocalizedTextSchema,
     description: LocalizedTextSchema.optional(),
     note: LocalizedTextSchema.optional().meta({ description: "Who may use it or how to get access." }),
-    icon: z.enum(SERVICE_ICONS).optional(),
+    icon: IconSchema.optional(),
     beta: z.boolean().default(false),
     category: CategoryIdSchema.optional().meta({ description: "The id of the category it is listed under." }),
     visibility: VisibilitySchema.default("public"),
@@ -135,30 +124,8 @@ export const ServiceSchema = z
   .superRefine(checkVisibility);
 export type Service = z.infer<typeof ServiceSchema>;
 
-/** Every category and service, in order: what PUT /api/v1/admin/services replaces. */
-export const ServicesDocumentSchema = z
-  .strictObject({
-    categories: z.array(CategorySchema).max(100),
-    services: z.array(ServiceSchema).max(500),
-  })
-  .superRefine((doc, ctx) => {
-    const ids = new Set<string>();
-    doc.categories.forEach((category, i) => {
-      if (ids.has(category.id)) {
-        ctx.addIssue({ ...custom("duplicate", "Another category has this id"), path: ["categories", i, "id"] });
-      }
-      ids.add(category.id);
-    });
-    doc.services.forEach((service, i) => {
-      if (service.category !== undefined && !ids.has(service.category)) {
-        ctx.addIssue({
-          ...custom("not_found", "No category has this id"),
-          path: ["services", i, "category"],
-        });
-      }
-    });
-  });
-export type ServicesDocument = z.infer<typeof ServicesDocumentSchema>;
+/** Checked by src/services-document.ts. */
+export type ServicesDocument = { categories: Category[]; services: Service[] };
 
 const NewsFields = {
   text: LocalizedTextSchema,
@@ -189,7 +156,7 @@ export const PublicServiceSchema = z.object({
   name: LocalizedTextSchema,
   description: LocalizedTextSchema.optional(),
   note: LocalizedTextSchema.optional(),
-  icon: z.enum(SERVICE_ICONS).optional(),
+  icon: z.string().optional(),
   beta: z.boolean(),
   category: z.string().optional(),
 });

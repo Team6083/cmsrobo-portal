@@ -1,35 +1,31 @@
-import type { ReactNode } from "react";
-import {
-  LuArchive,
-  LuBookOpen,
-  LuChartLine,
-  LuClock,
-  LuFolderGit2,
-  LuKeyRound,
-  LuLink,
-  LuMail,
-  LuMessagesSquare,
-  LuPrinter,
-  LuScanBarcode,
-  LuTag,
-} from "react-icons/lu";
+import { chakra, type HTMLChakraProps } from "@chakra-ui/react";
+import { version } from "lucide-static/package.json";
 
-import type { LocalizedText, ServiceIcon } from "./content-schema";
+import type { LocalizedText } from "./content-schema";
 
-export const SERVICE_ICON: Record<ServiceIcon, ReactNode> = {
-  archive: <LuArchive />,
-  book: <LuBookOpen />,
-  chart: <LuChartLine />,
-  clock: <LuClock />,
-  folder: <LuFolderGit2 />,
-  key: <LuKeyRound />,
-  link: <LuLink />,
-  mail: <LuMail />,
-  message: <LuMessagesSquare />,
-  printer: <LuPrinter />,
-  scan: <LuScanBarcode />,
-  tag: <LuTag />,
-};
+/** The icon of a service that names none. */
+export const DEFAULT_ICON = "link";
+
+/**
+ * A Lucide icon by name, in the text's color. Its SVG is a file of its own
+ * (scripts/lucide-icons.ts), used as a mask, so only the icons shown are
+ * loaded. Decorative: say what it means in text beside it.
+ */
+export function LucideIcon({ name, ...props }: { name: string } & HTMLChakraProps<"span">) {
+  const mask = `url("${import.meta.env.BASE_URL}assets/lucide-${version}/${name}.svg") center / contain no-repeat`;
+  return (
+    <chakra.span
+      aria-hidden
+      data-icon={name}
+      display="inline-block"
+      flexShrink="0"
+      boxSize="4"
+      bg="currentColor"
+      {...props}
+      style={{ mask }}
+    />
+  );
+}
 
 /** Content text in the current language, else English, else whatever is there. */
 export function localize(text: LocalizedText, language: string): string {

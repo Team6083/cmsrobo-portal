@@ -101,6 +101,9 @@ describe("Home", () => {
     expect(screen.getByText("Guides and rules.")).toBeInTheDocument();
     expect(screen.getByText("Ask an admin for access.")).toBeInTheDocument();
     expect(screen.getByText("Beta")).toBeInTheDocument();
+    // Its own icon, and the default for one without.
+    const icons = [...document.querySelectorAll("[data-icon]")].map((icon) => icon.getAttribute("data-icon"));
+    expect(icons).toEqual(["book", "link"]);
   });
 
   it("shows the services' text in the current language", async () => {

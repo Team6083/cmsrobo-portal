@@ -9,7 +9,6 @@ import type {
   LocalizedText,
   NewsInput,
   Service,
-  ServiceIcon,
   ServicesDocument,
   Visibility,
 } from "../src/content-schema";
@@ -77,7 +76,7 @@ function toService(row: ServiceRow): Service {
     name: parse<LocalizedText>(row.name)!,
     description: parse<LocalizedText>(row.description),
     note: parse<LocalizedText>(row.note),
-    icon: (row.icon ?? undefined) as ServiceIcon | undefined,
+    icon: row.icon ?? undefined,
     beta: row.beta === 1,
     category: row.category_id ?? undefined,
     visibility: row.visibility,

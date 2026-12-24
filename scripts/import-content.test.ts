@@ -36,7 +36,7 @@ describe("importSql", () => {
       { id: "docs", name: '{"en":"Documents","zh-TW":"文件"}', position: 0, visibility: "public" },
     ]);
     expect(db.prepare("SELECT url, name, icon, beta, category_id, position, visibility FROM services ORDER BY position").all()).toEqual([
-      { url: "https://wiki.example.org/", name: '"Wiki\'s"', icon: "book", beta: 0, category_id: "docs", position: 0, visibility: "public" },
+      { url: "https://wiki.example.org/", name: '"Wiki\'s"', icon: "book-open", beta: 0, category_id: "docs", position: 0, visibility: "public" },
       { url: "https://chat.example.org/", name: '"Chat"', icon: null, beta: 1, category_id: null, position: 1, visibility: "public" },
     ]);
     expect(db.prepare("SELECT text, date, url, visibility, version FROM news").all()).toEqual([

@@ -23,7 +23,7 @@ import { LuCalendar, LuExternalLink, LuLayoutGrid, LuMegaphone } from "react-ico
 import { useRuntimeConfig } from "../config";
 import type { PublicCategory, PublicNews, PublicService } from "../content-schema";
 import { useHomeContent } from "../integrations/content";
-import { localize, SERVICE_ICON } from "../services";
+import { DEFAULT_ICON, localize, LucideIcon } from "../services";
 import { Widgets } from "../widgets/Widgets";
 
 /** The newest notice by date; ties go to the one listed first. */
@@ -210,9 +210,7 @@ export default function Home() {
                     >
                       <Card.Body gap="2">
                         <Stack direction="row" align="center" gap="3">
-                          <Icon size="lg" color="colorPalette.fg" aria-hidden>
-                            {SERVICE_ICON[service.icon ?? "link"]}
-                          </Icon>
+                          <LucideIcon name={service.icon ?? DEFAULT_ICON} boxSize="6" color="colorPalette.fg" />
                           <Card.Title as={groups.length > 1 ? "h4" : "h3"} flex="1">
                             <LinkOverlay
                               href={service.url}

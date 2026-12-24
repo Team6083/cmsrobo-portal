@@ -95,6 +95,40 @@ test("an admin adds a service restricted to a group", async ({ page }) => {
   ]);
 });
 
+test("an admin picks a service's icon by searching Lucide", async ({ page }) => {
+  await fakeKeycloak(page);
+  const api = await fakeAdminApi(page);
+  await openManage(page);
+  const row = page.getByRole("button", { name: "Drag Wiki to reorder" }).locator("xpath=..");
+  await expect(row.locator("[data-icon=link]")).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit Wiki" }).click();
+  const panel = page.getByRole("dialog");
+  const icon = panel.getByRole("combobox", { name: "Icon" });
+
+  // A name that doesn't exist is caught before anything is sent.
+  await icon.fill("no-such-icon");
+  await panel.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Needs fixing")).toBeVisible();
+  expect(api.saved).toHaveLength(0);
+  await page.getByRole("button", { name: "Edit Wiki" }).click();
+  await expect(panel.getByText("Lucide has no icon with this name.")).toBeVisible();
+
+  // Found by a tag, not its name.
+  await icon.fill("robot");
+  const svg = page.waitForResponse((response) => /\/assets\/lucide-[\d.]+\/bot\.svg$/.test(response.url()));
+  await panel.getByRole("option", { name: "bot", exact: true }).click();
+  await expect(icon).toHaveValue("bot");
+  expect((await svg).headers()["content-type"]).toBe("image/svg+xml");
+  await panel.getByRole("button", { name: "Done" }).click();
+  await expect(row.locator("[data-icon=bot]")).toBeVisible();
+
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved", { exact: true }).first()).toBeVisible();
+  expect(api.saved[0].body).toMatchObject({ services: [{ name: "Wiki", icon: "bot" }] });
+});
+
 test("a service shows when its category narrows who may see it", async ({ page }) => {
   await fakeKeycloak(page);
   await fakeAdminApi(page);
@@ -155,7 +189,11 @@ test("an admin exports the content and imports a file", async ({ page }) => {
   await page.getByRole("button", { name: "Export JSON" }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^portal-content-\d{4}-\d{2}-\d{2}\.json$/);
-  expect(JSON.parse(readFileSync(await file.path(), "utf8"))).toEqual({ ...api.doc, news: [] });
+  expect(JSON.parse(readFileSync(await file.path(), "utf8"))).toEqual({
+    icons: "lucide",
+    ...api.doc,
+    news: [],
+  });
 
   // An old config.json: its other fields are ignored, every item comes in public.
   await page.getByLabel("Import JSON").setInputFiles({

@@ -10,7 +10,7 @@ The API is described in [`api/openapi.yaml`](../api/openapi.yaml), generated fro
 | --- | --- |
 | `worker/` | The Worker: routing and errors (`app.ts`), token checks (`auth.ts`), D1 (`store.ts`), who sees what (`visibility.ts`), caching and rate limits. `index.ts` sends everything outside `/api/` to the static files. |
 | `migrations/` | D1 schema, applied by `wrangler d1 migrations apply` before every deploy. |
-| `src/content-schema.ts` | The shapes and rules, shared by the Worker, the SPA and `scripts/openapi.ts`. |
+| `src/content-schema.ts`, `src/services-document.ts` | The shapes and rules, shared by the Worker, the SPA and `scripts/openapi.ts`. The second checks icon names, so it holds all of them; the home page doesn't load it. |
 | `src/admin/`, `src/routes/admin.tsx` | The Manage page. |
 | `scripts/wrangler-config.mjs` | The generated `wrangler.jsonc`: bindings, rate limits, Previews. `wrangler.example.toml` shows the same in TOML; a test keeps them in step. |
 
@@ -31,6 +31,12 @@ A service whose setting is public follows its category ("Same as its category" o
 Admins (`ADMIN_ROLES`) see everything. Who may manage what: admins the services and categories (`/admin`) and the news; `NEWS_ROLES` only the news (`/news`). A service shows only to someone who may see both it and its category; a category with no service someone may see is hidden from them. The Worker filters before answering, so what someone may not see never reaches their browser, nor do the rules themselves. Hiding a link is not access control: the service itself still has to check who comes in.
 
 Roles are written `<role>` (realm role) or `<client-id>:<role>`; groups by full path, `/members/mechanical`. Prefer groups: a realm role reaches the portal's token only once it is assigned to the portal client's dedicated scope ([keycloak.md](keycloak.md)), so a restricted item naming an unassigned role is seen by admins alone.
+
+## Icons
+
+A service's `icon` is the name of a [Lucide icon](https://lucide.dev/icons), such as `book-open`; without one it shows `link`. The Manage page searches them by name and by Lucide's tags, and the API refuses a name that doesn't exist.
+
+The build copies the SVGs from the `lucide-static` package to `/assets/lucide-<version>/`, and a page loads only the ones it shows. After updating `lucide-static`, run `npm run icons` and commit `src/lucide-names.ts`; CI fails when it is out of date. A saved name that a new version no longer has shows as `link`, and the Manage page asks for another at the next save.
 
 ## Endpoints
 
@@ -95,7 +101,7 @@ Importing checks every item with the API's own rules (`src/admin/transfer.ts`, s
 - The file's categories and services replace the editor's as unsaved changes, unsaved edits already there included (the dialog says so): look them over and press Save, or discard them. A file without either leaves them alone.
 - Its news is added at once, skipping items already there with the same date and text. Each item is one write, and a person may write 10 times a minute: past 10 items the import waits a minute and goes on by itself.
 
-An old `config.json` imports as it is: its other fields are ignored and every item without a `visibility` is public.
+An old `config.json` imports as it is: its other fields are ignored and every item without a `visibility` is public. An export says `"icons": "lucide"`; in a file without that, the names the portal used before Lucide's (`book`, `chart`, `folder`, `key`, `message`, `scan`) become the Lucide names of the same pictures.
 
 ## Moving content out of an old config.json
 

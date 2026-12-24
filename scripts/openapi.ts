@@ -1,5 +1,5 @@
 // Writes api/openapi.yaml (OpenAPI 3.1) from the zod schemas in
-// src/content-schema.ts, which the Worker validates with. CI runs this and
+// src/content-schema.ts and src/services-document.ts, which the Worker validates with. CI runs this and
 // fails when the committed file differs: run `npm run openapi` after changing
 // the API.
 //
@@ -20,9 +20,9 @@ import {
   NewsInputSchema,
   NewsPatchSchema,
   NewsResponseSchema,
-  ServicesDocumentSchema,
   ServicesResponseSchema,
 } from "../src/content-schema.ts";
+import { ServicesDocumentSchema } from "../src/services-document.ts";
 
 const FILE = "api/openapi.yaml";
 

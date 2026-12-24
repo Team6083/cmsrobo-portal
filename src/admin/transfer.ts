@@ -8,15 +8,17 @@ import { z } from "zod";
 import {
   fieldErrors,
   NewsInputSchema,
-  ServicesDocumentSchema,
   type AdminNews,
   type AdminServices,
   type FieldError,
   type NewsInput,
   type ServicesDocument,
 } from "../content-schema.ts";
+import { OLD_ICONS, ServicesDocumentSchema } from "../services-document.ts";
 
 export type ContentFile = {
+  /** Says the icons are Lucide names; a file without it may have the portal's old ones. */
+  icons: "lucide";
   categories: unknown[];
   services: unknown[];
   news: unknown[];
@@ -29,6 +31,7 @@ const compact = <T extends Record<string, unknown>>(value: T) =>
 /** The saved content as a file: news without the API's ids, versions and times. */
 export function contentFile(services: Omit<AdminServices, "version">, news: AdminNews[]): ContentFile {
   return {
+    icons: "lucide",
     categories: services.categories.map((category) => compact({ ...category })),
     services: services.services.map((service) => compact({ ...service })),
     news: news.map(({ text, date, url, visibility, audience }) => compact({ text, date, url, visibility, audience })),
@@ -43,7 +46,15 @@ export type ContentImport = {
   problems: FieldError[];
 };
 
+/** A service from before Lucide names, with its icon's Lucide name. */
+function withLucideIcon(service: unknown): unknown {
+  if (typeof service !== "object" || service === null || !("icon" in service)) return service;
+  const { icon } = service;
+  return typeof icon === "string" && Object.hasOwn(OLD_ICONS, icon) ? { ...service, icon: OLD_ICONS[icon] } : service;
+}
+
 const FileSchema = z.object({
+  icons: z.literal("lucide").optional(),
   categories: z.array(z.unknown()).optional(),
   services: z.array(z.unknown()).optional(),
   news: z.array(z.unknown()).optional(),
@@ -53,7 +64,8 @@ const FileSchema = z.object({
 export function readContentFile(raw: unknown): ContentImport {
   const file = FileSchema.safeParse(raw);
   if (!file.success) return { news: [], problems: fieldErrors(file.error) };
-  const { categories, services, news } = file.data;
+  const { icons, categories, news } = file.data;
+  const services = icons === "lucide" ? file.data.services : file.data.services?.map(withLucideIcon);
   if (categories === undefined && services === undefined && news === undefined) {
     return {
       news: [],

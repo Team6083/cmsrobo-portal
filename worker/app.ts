@@ -7,13 +7,13 @@ import type { JWTVerifyGetKey } from "jose";
 import {
   NewsInputSchema,
   NewsPatchSchema,
-  ServicesDocumentSchema,
   fieldErrors,
   type AdminNews,
   type Me,
   type NewsInput,
   type ServicesDocument,
 } from "../src/content-schema";
+import { ServicesDocumentSchema } from "../src/services-document";
 import { bearerToken, ExpiredToken, verifyAccessToken, type Viewer } from "./auth";
 import { cached, type ContentCache } from "./cache";
 import { auditChanges, sameContent } from "./diff";

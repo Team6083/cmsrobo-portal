@@ -135,6 +135,34 @@ describe("every response", () => {
   });
 });
 
+describe("service icons", () => {
+  const withIcon = (icon: string): ServicesDocument => ({
+    categories: [],
+    services: [{ url: "https://bot.example.test/", name: "Bot", icon, beta: false, visibility: "public" }],
+  });
+
+  it("refuses a name Lucide doesn't have, or that isn't one", async () => {
+    for (const [icon, code] of [["no-such-icon", "not_found"], ["../bot", "invalid"]]) {
+      const response = await h.call(
+        "/api/v1/admin/services",
+        jsonInit("PUT", withIcon(icon), { ...bearer(await adminToken()), "If-Match": '"1"' }),
+      );
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        error: { details: { fields: expect.arrayContaining([expect.objectContaining({ field: "services[0].icon", code })]) } },
+      });
+    }
+  });
+
+  it("leaves out a stored name Lucide has dropped, so the page shows its default", async () => {
+    await seedServices(withIcon("bot"));
+    await env.DB.prepare("UPDATE services SET icon = 'dropped-icon'").run();
+    h.cache.store.clear();
+    const { services } = (await (await h.call("/api/v1/services")).json()) as { services: object[] };
+    expect(services).toEqual([{ url: "https://bot.example.test/", name: "Bot", beta: false }]);
+  });
+});
+
 describe("GET /api/v1/services", () => {
   beforeEach(() => seedServices());
 

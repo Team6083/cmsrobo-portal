@@ -475,19 +475,6 @@ components:
                 description: A string, or an object of strings keyed by locale (en, zh-TW); en is the fallback.
               icon:
                 type: string
-                enum:
-                  - archive
-                  - book
-                  - chart
-                  - clock
-                  - folder
-                  - key
-                  - link
-                  - mail
-                  - message
-                  - printer
-                  - scan
-                  - tag
               beta:
                 type: boolean
               category:
@@ -680,19 +667,6 @@ components:
                 description: A string, or an object of strings keyed by locale (en, zh-TW); en is the fallback.
               icon:
                 type: string
-                enum:
-                  - archive
-                  - book
-                  - chart
-                  - clock
-                  - folder
-                  - key
-                  - link
-                  - mail
-                  - message
-                  - printer
-                  - scan
-                  - tag
               beta:
                 type: boolean
               category:
@@ -841,19 +815,10 @@ components:
                       maxLength: 500
               icon:
                 type: string
-                enum:
-                  - archive
-                  - book
-                  - chart
-                  - clock
-                  - folder
-                  - key
-                  - link
-                  - mail
-                  - message
-                  - printer
-                  - scan
-                  - tag
+                minLength: 1
+                maxLength: 64
+                pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+                description: "The name of a Lucide icon (https://lucide.dev/icons), such as book-open. Default: link."
               beta:
                 default: false
                 type: boolean

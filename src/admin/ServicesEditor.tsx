@@ -40,15 +40,14 @@ import {
 } from "react-icons/lu";
 
 import {
-  SERVICE_ICONS,
-  ServicesDocumentSchema,
   type AdminServices,
   type FieldError,
   type ServicesDocument,
 } from "../content-schema";
 import { useTokenSource } from "../integrations/api";
 import { adminApi, contentChanged, type Versioned } from "../integrations/content";
-import { SERVICE_ICON } from "../services";
+import { DEFAULT_ICON, LucideIcon } from "../services";
+import { isLucideIcon, ServicesDocumentSchema } from "../services-document";
 import { ContentTransfer } from "./ContentTransfer";
 import {
   EditDrawer,
@@ -79,6 +78,8 @@ import {
   type ServicesForm,
   type TextForm,
 } from "./forms";
+import { iconNameFrom } from "./icon-search";
+import { IconField } from "./IconField";
 
 const QUERY_KEY = ["admin", "services"];
 
@@ -554,6 +555,7 @@ function ServiceRow({
   const below = !!source && isSortable(source) && String(source.group) === group && source.index < groupIndex;
   const invalid = !!get(formState.errors, `services.${index}`);
   const name = display(value?.name) || t("admin.services.untitled");
+  const icon = iconNameFrom(value?.icon ?? "");
   return (
     <HStack
       ref={ref}
@@ -589,7 +591,7 @@ function ServiceRow({
         <LuGripVertical />
       </IconButton>
       <Center boxSize="8" rounded="md" bg="bg.muted" color="fg.muted" flexShrink="0">
-        {SERVICE_ICON[value?.icon || "link"]}
+        <LucideIcon name={isLucideIcon(icon) ? icon : DEFAULT_ICON} />
       </Center>
       <Stack gap="0" flex="1" minW="0">
         <HStack gap="2" minW="0">
@@ -671,10 +673,6 @@ function ServiceDrawer({
         label: (zh ? category.name.zh : "") || category.name.en || category.name.zh || category.id,
       })),
   ];
-  const iconOptions = [
-    { value: "", label: t("admin.services.defaultIcon") },
-    ...SERVICE_ICONS.map((icon) => ({ value: icon, label: icon })),
-  ];
 
   const openedIn = useRef(getValues(`services.${index}.category`)?.trim() ?? "");
 
@@ -719,7 +717,7 @@ function ServiceDrawer({
         label={t("admin.services.category")}
         options={categoryOptions}
       />
-      <SelectField name={`services.${index}.icon`} label={t("admin.services.icon")} options={iconOptions} />
+      <IconField name={`services.${index}.icon`} label={t("admin.services.icon")} />
       <VisibilityFields
         prefix={`services.${index}.`}
         publicLabel={category ? t("admin.services.followCategory") : undefined}

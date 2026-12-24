@@ -10,6 +10,7 @@ import type {
   ServicesResponse,
   Visibility,
 } from "../src/content-schema";
+import { isLucideIcon } from "../src/services-document";
 import { hasAnyRole, inAnyGroup, type Viewer } from "./auth";
 import type { StoredNews } from "./store";
 
@@ -48,6 +49,8 @@ export function visibleServices(doc: ServicesDocument, viewer: Viewer | undefine
       const shown: Omit<typeof service, "visibility" | "audience"> & Partial<typeof service> = { ...service };
       delete shown.visibility;
       delete shown.audience;
+      // A name Lucide has dropped since it was saved: the page shows its default.
+      if (shown.icon !== undefined && !isLucideIcon(shown.icon)) delete shown.icon;
       return shown;
     });
   const used = new Set(services.map((service) => service.category));

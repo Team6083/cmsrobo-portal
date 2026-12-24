@@ -12,9 +12,9 @@ import {
   type AdminServices,
   type FieldError,
   type LocalizedText,
-  type ServiceIcon,
   type Visibility,
 } from "../content-schema";
+import { iconNameFrom } from "./icon-search";
 
 export type TextForm = { en: string; zh: string };
 export type VisibilityForm = {
@@ -28,7 +28,7 @@ export type ServiceForm = VisibilityForm & {
   name: TextForm;
   description: TextForm;
   note: TextForm;
-  icon: ServiceIcon | "";
+  icon: string;
   beta: boolean;
   category: string;
 };
@@ -132,7 +132,7 @@ export function servicesFromForm(form: ServicesForm) {
         name: textFromForm(service.name),
         description: textFromForm(service.description),
         note: textFromForm(service.note),
-        icon: service.icon || undefined,
+        icon: iconNameFrom(service.icon) || undefined,
         beta: service.beta,
         category: service.category || undefined,
         ...visibilityFromForm(service),
