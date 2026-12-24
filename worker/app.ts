@@ -150,12 +150,14 @@ const homeHeaders = (kind: "services" | "news", viewer: Viewer | undefined) => (
   Vary: "Authorization",
 });
 
+/** A page from before Lucide names doesn't say so; its icon names mean other pictures. */
+const usesLucideIcons = (ctx: Context) => ctx.url.searchParams.get("icons") === "lucide";
+
 const getServices: Handler = async (ctx) => {
   await enforce(readLimiter(ctx.env, "services", cf(ctx.request)?.country), clientIp(ctx.request));
   const viewer = await optionalViewer(ctx);
   const snapshot = await loadServices(ctx);
-  const lucideIcons = ctx.url.searchParams.get("icons") === "lucide";
-  return json(visibleServices(snapshot, viewer, lucideIcons), { headers: homeHeaders("services", viewer) });
+  return json(visibleServices(snapshot, viewer, usesLucideIcons(ctx)), { headers: homeHeaders("services", viewer) });
 };
 
 const getHomeNews: Handler = async (ctx) => {
@@ -203,6 +205,12 @@ const adminGetServices: Handler = async (ctx) => {
 
 const adminPutServices: Handler = async (ctx) => {
   const viewer = await requireAdmin(ctx);
+  // If-Match alone doesn't stop an older page: it may have read the current
+  // version during a deploy or a rollback. A code of its own, so that page
+  // shows the message.
+  if (!usesLucideIcons(ctx)) {
+    throw new HttpError(400, "reload_required", "The portal has been updated: reload the page, then make the change again");
+  }
   const expected = requireIfMatch(ctx.request);
   const doc = await readBody(ctx.request, ServicesDocumentSchema);
   const current = await readServices(ctx.env.DB);

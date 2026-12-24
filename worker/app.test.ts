@@ -55,7 +55,7 @@ afterEach(() => {
 
 async function seedServices(body: ServicesDocument = doc) {
   const response = await h.call(
-    "/api/v1/admin/services",
+    "/api/v1/admin/services?icons=lucide",
     jsonInit("PUT", body, { ...bearer(await adminToken()), "If-Match": '"1"' }),
   );
   expect(response.status).toBe(200);
@@ -144,7 +144,7 @@ describe("service icons", () => {
   it("refuses a name Lucide doesn't have, or that isn't one", async () => {
     for (const [icon, code] of [["no-such-icon", "not_found"], ["../bot", "invalid"]]) {
       const response = await h.call(
-        "/api/v1/admin/services",
+        "/api/v1/admin/services?icons=lucide",
         jsonInit("PUT", withIcon(icon), { ...bearer(await adminToken()), "If-Match": '"1"' }),
       );
       expect(response.status).toBe(400);
@@ -171,6 +171,17 @@ describe("service icons", () => {
     await seedServices(withIcon("bot"));
     await env.DB.prepare("UPDATE services SET lucide_icon = NULL, icon = 'chart'").run();
     expect(await shown("?icons=lucide")).toEqual(["chart-line"]);
+  });
+
+  it("refuses a save from a page that doesn't say its icons are Lucide's, even at the current version", async () => {
+    await seedServices(withIcon("book-open"));
+    const response = await h.call(
+      "/api/v1/admin/services",
+      jsonInit("PUT", withIcon("book"), { ...bearer(await adminToken()), "If-Match": '"2"' }),
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { code: "reload_required" } });
+    expect(await shown("?icons=lucide")).toEqual(["book-open"]);
   });
 
   it("gives an older page, and an older Worker, only the names they know", async () => {
@@ -425,7 +436,7 @@ describe("GET /api/v1/me", () => {
 describe("managing services", () => {
   const put = async (body: unknown, ifMatch?: string, auth?: string) =>
     h.call(
-      "/api/v1/admin/services",
+      "/api/v1/admin/services?icons=lucide",
       jsonInit("PUT", body, {
         ...bearer(auth ?? (await adminToken())),
         ...(ifMatch !== undefined && { "If-Match": ifMatch }),

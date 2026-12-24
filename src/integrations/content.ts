@@ -243,7 +243,7 @@ export const adminApi = {
     etag: string,
   ) =>
     versionedServices(
-      await request("PUT", "/admin/services", tokens, AdminServicesSchema, {
+      await request("PUT", "/admin/services?icons=lucide", tokens, AdminServicesSchema, {
         body: doc,
         ifMatch: etag,
       }),

@@ -38,7 +38,9 @@ A service's `icon` is the name of a [Lucide icon](https://lucide.dev/icons), suc
 
 The build copies the SVGs from the `lucide-static` package to `/assets/lucide-<version>/`, and a page loads only the ones it shows. After updating `lucide-static`, run `npm run icons` and commit `src/lucide-names.ts`; CI fails when it is out of date. A saved name that a new version no longer has shows as `link`, and the Manage page asks for another at the next save.
 
-`lucide_icon` in D1 holds the name. `icon` keeps the portal's older name for the same picture, where there is one, so code from before Lucide names still works during a deploy or after a rollback. `GET /services` gives those older names too unless asked for `?icons=lucide`, for pages loaded before.
+`lucide_icon` in D1 holds the name. `icon` keeps the portal's older name for the same picture, where there is one, so code from before Lucide names still works during a deploy or after a rollback. `GET /services` gives those older names too unless asked for `?icons=lucide`, for pages loaded before. `PUT /admin/services` needs `?icons=lucide` too: without it a save is refused with `reload_required`, so a Manage page from before can't store its names as Lucide's.
+
+Don't edit services while rolled back to a version from before Lucide names. A save there rewrites every service, and drops each icon that has no older name, such as `robot-arm`; after rolling forward, those have to be picked again.
 
 ## Endpoints
 

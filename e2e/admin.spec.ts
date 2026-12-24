@@ -20,9 +20,11 @@ async function fakeAdminApi(page: Page, { isAdmin = true, canEditNews }: { isAdm
     saved: [] as { ifMatch: string | undefined; body: unknown }[],
   };
   await page.route("**/api/v1/me", (route) => route.fulfill({ json: { ...ME, isAdmin, canEditNews: canEditNews ?? isAdmin } }));
-  await page.route("**/api/v1/admin/services", async (route) => {
+  await page.route(/\/api\/v1\/admin\/services(\?icons=lucide)?$/, async (route) => {
     const request = route.request();
     if (request.method() === "PUT") {
+      // The API refuses a save without it.
+      expect(new URL(request.url()).search).toBe("?icons=lucide");
       const ifMatch = request.headers()["if-match"];
       state.saved.push({ ifMatch, body: request.postDataJSON() });
       if (ifMatch !== `"${state.version}"`) {
