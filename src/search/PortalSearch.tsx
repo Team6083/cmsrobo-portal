@@ -96,7 +96,6 @@ export function SearchBoxButton() {
       variant="outline"
       // As wide as one of the home page's three columns of services, so it lines up with the last.
       w={{ base: "full", md: "xs" }}
-      flexShrink="0"
       justifyContent="flex-start"
       fontWeight="normal"
       color="fg.muted"

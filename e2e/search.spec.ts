@@ -162,3 +162,27 @@ test("a signed-in user also finds what other systems hold", async ({ page }) => 
   // Once per kind, not once per letter.
   expect(asked).toHaveLength(5);
 });
+
+test("the home page's search box does not cut the newest notice short", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const text = "The workshop is closed on Friday for the safety inspection, so pick up your parts by Thursday evening";
+  await page.route("**/api/v1/news", (route) =>
+    route.fulfill({
+      json: { items: [{ id: 1, text, date: "2026-12-01", url: "https://news.example.test/" }] },
+    }),
+  );
+  await page.goto("/");
+  const notice = page.getByRole("link", { name: text });
+  await expect(notice).toBeVisible();
+  const height = async () => (await notice.boundingBox())!.height;
+  const cut = () => notice.evaluate((el) => el.scrollWidth > el.clientWidth);
+  // The whole row is its own, so it fits on one line.
+  const line = await height();
+  expect(line).toBeLessThan(32);
+  expect(await cut()).toBe(false);
+
+  // On a phone it goes on to more lines.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect.poll(height).toBeGreaterThan(line * 1.5);
+  expect(await cut()).toBe(false);
+});

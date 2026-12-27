@@ -4,7 +4,7 @@ import {
   Box,
   Button,
   Card,
-  Flex,
+  Grid,
   Heading,
   HStack,
   Icon,
@@ -65,7 +65,11 @@ export function formatToday(date: Date, locale: string): string {
   }, "");
 }
 
-/** Like a phone's "at a glance": a greeting, today's date and the newest notice. */
+/**
+ * Like a phone's "at a glance": a greeting, today's date and the newest notice,
+ * with the search box. The box shares a row with the greeting only, so the
+ * notice has the full width; on phones it comes last.
+ */
 function AtAGlance() {
   const { t, i18n } = useTranslation();
   const { orgName } = useRuntimeConfig();
@@ -81,11 +85,18 @@ function AtAGlance() {
   const latestText = latest && localize(latest.text, i18n.language);
 
   return (
-    <Stack as="section" aria-label={t("home.atAGlance")} gap="2">
+    <Grid
+      as="section"
+      aria-label={t("home.atAGlance")}
+      templateColumns={{ base: "minmax(0, 1fr)", md: "minmax(0, 1fr) auto" }}
+      alignItems="center"
+      columnGap="4"
+      rowGap="2"
+    >
       <Heading as="h1" size={{ base: "3xl", md: "4xl" }} fontWeight="normal">
         {greeting}
       </Heading>
-      <HStack gap="4" wrap="wrap" color="fg.muted" textStyle="md">
+      <HStack gap="4" wrap="wrap" color="fg.muted" textStyle="md" gridColumn="1 / -1" gridRow={{ md: "2" }}>
         <HStack gap="1.5">
           <Icon aria-hidden>
             <LuCalendar />
@@ -93,23 +104,26 @@ function AtAGlance() {
           <Text>{today}</Text>
         </HStack>
         {latest && (
-          <HStack gap="1.5" minW="0">
-            <Icon aria-hidden color="colorPalette.fg" colorPalette="brand">
+          <HStack gap="1.5" minW="0" align="flex-start">
+            <Icon aria-hidden mt="0.5" color="colorPalette.fg" colorPalette="brand">
               <LuMegaphone />
             </Icon>
             {latest.url ? (
-              <Link href={latest.url} target="_blank" rel="noreferrer" color="fg" truncate>
+              <Link href={latest.url} target="_blank" rel="noreferrer" color="fg" minW="0" overflowWrap="anywhere">
                 {latestText}
               </Link>
             ) : (
-              <Text color="fg" truncate>
+              <Text color="fg" minW="0" overflowWrap="anywhere">
                 {latestText}
               </Text>
             )}
           </HStack>
         )}
       </HStack>
-    </Stack>
+      <Box gridColumn={{ md: "2" }} gridRow={{ md: "1" }} mt={{ base: "2", md: "0" }}>
+        <SearchBoxButton />
+      </Box>
+    </Grid>
   );
 }
 
@@ -149,12 +163,7 @@ export default function Home() {
   }
 
   return (<>
-    <Flex direction={{ base: "column", md: "row" }} align={{ md: "center" }} gap="4">
-      <Box flex="1" minW="0">
-        <AtAGlance />
-      </Box>
-      <SearchBoxButton />
-    </Flex>
+    <AtAGlance />
 
     <Separator my="4" />
 
