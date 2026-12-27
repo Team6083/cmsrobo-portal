@@ -6,7 +6,7 @@
 export const WIDGET_TYPES = ["procurement-hub"] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
-/** A home-page widget that reads one of `apis` and links into that system. */
+/** A home-page widget that reads one of `apis` and links into that system's web app. */
 export type WidgetConfig = {
   type: WidgetType;
   /** The key in `apis` the widget calls. */

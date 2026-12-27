@@ -44,7 +44,7 @@ Assign to the dedicated scope (*Scope → Assign role*) the roles an API the por
 | --- | --- |
 | procurement-hub | The client roles of `procurement-hub-api` named in its `ALLOWED_ROLES`, `PURCHASER_ROLES` and `RECEIVER_ROLES`. Without them the widget says the user has no access, or leaves out purchasing and receiving work. |
 
-procurement-hub syncs team memberships from every token it receives ([Team6083/procurement-hub#149](https://github.com/Team6083/procurement-hub/issues/149)). Until it syncs only from its own client, don't add its widget in a deployment whose procurement-hub uses role-mapping rules: the portal's token lacks the claims those rules match, and the sync would drop the user's team memberships and batch assignments.
+procurement-hub must be v0.3.0 or later, and its `MEMBERSHIP_SYNC_CLIENTS` must not list the portal's client. Older versions sync team memberships from every token they receive ([Team6083/procurement-hub#149](https://github.com/Team6083/procurement-hub/issues/149)): the portal's token lacks the claims the role-mapping rules match, so the sync would drop the user's team memberships and batch assignments.
 
 ## Content API
 
