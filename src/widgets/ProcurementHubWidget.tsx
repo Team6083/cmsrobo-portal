@@ -8,8 +8,8 @@ import { appLink, type TaskRow } from "../integrations/procurement-hub";
 import { WidgetCard } from "./WidgetCard";
 
 /**
- * What waits for the user in procurement-hub, as counts that link to where it
- * is done. Widgets shows it only with work waiting or after an error.
+ * What waits for the user in procurement-hub, as counts that link to where in
+ * SupplyHub it is done. Widgets shows it only with work waiting or after an error.
  */
 export function ProcurementHubWidget({
   widget,

@@ -13,9 +13,9 @@ The build contains no environment-specific values. At start-up the app fetches `
 | `oidc.scope` | yes | Scopes to request, space-separated. |
 | `orgName` | no | The organization's display name, shown in the header, footer and page title. |
 | `widgets` | no | Boxes above the services, for signed-in users, each showing what waits for the user in one team system. Default: none. |
-| `widgets[].type` | yes | Which system: `procurement-hub`. |
+| `widgets[].type` | yes | Which system's API: `procurement-hub`. |
 | `widgets[].api` | yes | The name in `apis` of that system's API. |
-| `widgets[].url` | yes | The system's web app, which the widget links into; `http` or `https` only. |
+| `widgets[].url` | yes | The system's web app, which the widget links into; `http` or `https` only. For `procurement-hub`, that is [SupplyHub](https://github.com/Team6083/SupplyHub). |
 
 The home page's services, categories and news are not in `config.json`: admins manage them on the portal's Manage page ([content-api.md](content-api.md)). A `config.json` that still has `services`, `categories` or `news` is invalid.
 
@@ -25,7 +25,7 @@ A widget calls its API from the browser with the signed-in user's access token, 
 
 | `type` | Calls | Shows |
 | --- | --- | --- |
-| `procurement-hub` | `GET /api/v1/me/tasks` | Drafts, proposals, reviews and returned items; for purchasers and receivers also items to purchase, draft orders, delivery problems, lines to close and deliveries to match. procurement-hub's `CORS_ALLOWED_ORIGINS` must include the portal's origin. |
+| `procurement-hub` | `GET /api/v1/me/tasks` | Drafts, proposals, reviews and returned items; for purchasers and receivers also items to purchase, draft orders, delivery problems, lines to close and deliveries to match. Links open the matching SupplyHub pages. procurement-hub's `CORS_ALLOWED_ORIGINS` must include the portal's origin. |
 
 Nothing about the organization is in the repository: its name and its Keycloak address come from `config.json`, its services and news from the content API.
 

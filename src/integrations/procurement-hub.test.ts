@@ -27,12 +27,13 @@ describe("taskRows", () => {
         ],
         draftVendorOrders: { count: 1, mine: 1 },
         openProblems: { count: 0, mine: 0 },
-        linesToClose: { count: 0, mine: 0 },
+        linesToClose: { count: 2, mine: 0 },
         deliveriesToMatch: { count: 5 },
       }).slice(2),
     ).toEqual([
       { kind: "purchase", count: 6, path: "purchasing" },
       { kind: "draftOrders", count: 1, path: "vendor-orders?status=draft" },
+      { kind: "linesToClose", count: 2, path: "receiving" },
       { kind: "deliveriesToMatch", count: 5, path: "receiving" },
     ]);
   });
