@@ -1,7 +1,7 @@
 // Finding services on the home page by what is typed in its search box.
 
 import type { LocalizedText } from "./content-schema";
-import type { ServiceGroup } from "./routes/home";
+import type { ServiceGroup } from "./service-groups";
 
 /** Ignores case and full-width forms, which Chinese input methods type. */
 const normalize = (value: string) => value.normalize("NFKC").toLowerCase();

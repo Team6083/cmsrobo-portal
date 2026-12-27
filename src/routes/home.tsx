@@ -23,8 +23,9 @@ import { useTranslation } from "react-i18next";
 import { LuCalendar, LuExternalLink, LuLayoutGrid, LuMegaphone, LuSearchX } from "react-icons/lu";
 
 import { useRuntimeConfig } from "../config";
-import type { PublicCategory, PublicNews, PublicService } from "../content-schema";
+import type { PublicNews } from "../content-schema";
 import { useHomeContent } from "../integrations/content";
+import { groupServices } from "../service-groups";
 import { searchServices } from "../service-search";
 import { DEFAULT_ICON, localize, LucideIcon } from "../services";
 import { ServiceSearch } from "../ServiceSearch";
@@ -111,30 +112,6 @@ function AtAGlance() {
       </HStack>
     </Stack>
   );
-}
-
-export type ServiceGroup = { category?: PublicCategory; services: PublicService[] };
-
-/**
- * Services under their categories, in the categories' order, leaving out empty
- * ones; those without a category come last. With no category in use, one
- * group without a heading.
- */
-export function groupServices(
-  services: PublicService[],
-  categories: PublicCategory[],
-): ServiceGroup[] {
-  const groups: ServiceGroup[] = categories
-    .map((category) => ({
-      category,
-      services: services.filter((service) => service.category === category.id),
-    }))
-    .filter((group) => group.services.length > 0);
-  const rest = services.filter(
-    (service) => !categories.some((category) => category.id === service.category),
-  );
-  if (rest.length > 0) groups.push({ services: rest });
-  return groups;
 }
 
 /** Placeholder cards while the services load for the first time. */
