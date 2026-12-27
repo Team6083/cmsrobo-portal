@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Alert,
   Badge,
@@ -14,16 +15,20 @@ import {
   Skeleton,
   Stack,
   Text,
+  VisuallyHidden,
 } from "@chakra-ui/react";
 import { EmptyState, memberDisplayName, TitleBar } from "@team6083/ui";
 import { useAuth } from "react-oidc-context";
 import { useTranslation } from "react-i18next";
-import { LuCalendar, LuExternalLink, LuLayoutGrid, LuMegaphone } from "react-icons/lu";
+import { LuCalendar, LuExternalLink, LuLayoutGrid, LuMegaphone, LuSearchX } from "react-icons/lu";
 
 import { useRuntimeConfig } from "../config";
-import type { PublicCategory, PublicNews, PublicService } from "../content-schema";
+import type { PublicNews } from "../content-schema";
 import { useHomeContent } from "../integrations/content";
+import { groupServices } from "../service-groups";
+import { searchServices } from "../service-search";
 import { DEFAULT_ICON, localize, LucideIcon } from "../services";
+import { ServiceSearch } from "../ServiceSearch";
 import { Widgets } from "../widgets/Widgets";
 
 /** The newest notice by date; ties go to the one listed first. */
@@ -109,30 +114,6 @@ function AtAGlance() {
   );
 }
 
-export type ServiceGroup = { category?: PublicCategory; services: PublicService[] };
-
-/**
- * Services under their categories, in the categories' order, leaving out empty
- * ones; those without a category come last. With no category in use, one
- * group without a heading.
- */
-export function groupServices(
-  services: PublicService[],
-  categories: PublicCategory[],
-): ServiceGroup[] {
-  const groups: ServiceGroup[] = categories
-    .map((category) => ({
-      category,
-      services: services.filter((service) => service.category === category.id),
-    }))
-    .filter((group) => group.services.length > 0);
-  const rest = services.filter(
-    (service) => !categories.some((category) => category.id === service.category),
-  );
-  if (rest.length > 0) groups.push({ services: rest });
-  return groups;
-}
-
 /** Placeholder cards while the services load for the first time. */
 function ServicesLoading() {
   const { t } = useTranslation();
@@ -150,6 +131,14 @@ export default function Home() {
   const content = useHomeContent("services");
   const services = content.data?.services ?? [];
   const groups = groupServices(services, content.data?.categories ?? []);
+  const [query, setQuery] = useState("");
+  const searching = query.trim() !== "";
+  const shown = searchServices(groups, query);
+  const count = shown.reduce((sum, group) => sum + group.services.length, 0);
+  const openFirst = () => {
+    const first = shown[0]?.services[0];
+    if (searching && first) window.open(first.url, "_blank", "noreferrer");
+  };
   const text = (value: Parameters<typeof localize>[0]) => localize(value, i18n.language);
 
   let list: React.ReactNode;
@@ -181,14 +170,28 @@ export default function Home() {
           {t("home.stale")}
         </Text>
       )}
+      {services.length > 0 && (
+        <>
+          <ServiceSearch value={query} onChange={setQuery} onSubmit={openFirst} />
+          <VisuallyHidden role="status">
+            {searching && t("home.searchResults", { count })}
+          </VisuallyHidden>
+        </>
+      )}
       {list ?? (services.length === 0 ? (
         <EmptyState
           icon={<LuLayoutGrid />}
           title={t("home.emptyTitle")}
           description={t("home.emptyDescription")}
         />
+      ) : count === 0 ? (
+        <EmptyState
+          icon={<LuSearchX />}
+          title={t("home.noMatchTitle")}
+          description={t("home.noMatchDescription")}
+        />
       ) : (
-        groups.map((group) => (
+        shown.map((group) => (
           <Stack as="section" key={group.category?.id ?? ""} gap="3">
             {groups.length > 1 && (
               <TitleBar
