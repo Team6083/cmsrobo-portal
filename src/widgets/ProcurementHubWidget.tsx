@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { LuShoppingCart } from "react-icons/lu";
 
 import type { WidgetConfig } from "../config";
-import { appLink, type TaskRow } from "../integrations/procurement-hub";
+import { appLink } from "../integrations/api";
+import type { TaskRow } from "../integrations/procurement-hub";
 import { WidgetCard } from "./WidgetCard";
 
 /**

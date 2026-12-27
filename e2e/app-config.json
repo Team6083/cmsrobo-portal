@@ -2,6 +2,12 @@
   "apis": {
     "procurement": {
       "baseUrl": "https://procure-api.example.test"
+    },
+    "partbook": {
+      "baseUrl": "https://partbook-api.example.test"
+    },
+    "scrollback": {
+      "baseUrl": "https://scrollback-api.example.test"
     }
   },
   "oidc": {
@@ -15,6 +21,24 @@
       "type": "procurement-hub",
       "api": "procurement",
       "url": "https://procure.example.test/"
+    }
+  ],
+  "search": [
+    {
+      "type": "partbook",
+      "api": "partbook",
+      "url": "https://procure.example.test/"
+    },
+    {
+      "type": "procurement-hub",
+      "api": "procurement",
+      "url": "https://procure.example.test/"
+    },
+    {
+      "type": "scrollback",
+      "api": "scrollback",
+      "url": "https://scrollback.example.test/w/alpha/",
+      "name": "Alpha"
     }
   ]
 }

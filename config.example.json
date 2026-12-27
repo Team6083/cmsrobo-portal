@@ -5,6 +5,9 @@
     },
     "procurementHub": {
       "baseUrl": "http://localhost:8081"
+    },
+    "partbook": {
+      "baseUrl": "http://localhost:8082"
     }
   },
   "oidc": {
@@ -14,6 +17,18 @@
   },
   "orgName": "Example Robotics",
   "widgets": [
+    {
+      "type": "procurement-hub",
+      "api": "procurementHub",
+      "url": "http://localhost:5174/"
+    }
+  ],
+  "search": [
+    {
+      "type": "partbook",
+      "api": "partbook",
+      "url": "http://localhost:5174/"
+    },
     {
       "type": "procurement-hub",
       "api": "procurementHub",

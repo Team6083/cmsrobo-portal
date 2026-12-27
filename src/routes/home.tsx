@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   Alert,
   Badge,
@@ -15,20 +14,18 @@ import {
   Skeleton,
   Stack,
   Text,
-  VisuallyHidden,
 } from "@chakra-ui/react";
 import { EmptyState, memberDisplayName, TitleBar } from "@team6083/ui";
 import { useAuth } from "react-oidc-context";
 import { useTranslation } from "react-i18next";
-import { LuCalendar, LuExternalLink, LuLayoutGrid, LuMegaphone, LuSearchX } from "react-icons/lu";
+import { LuCalendar, LuExternalLink, LuLayoutGrid, LuMegaphone } from "react-icons/lu";
 
 import { useRuntimeConfig } from "../config";
 import type { PublicNews } from "../content-schema";
 import { useHomeContent } from "../integrations/content";
 import { groupServices } from "../service-groups";
-import { searchServices } from "../service-search";
+import { SearchBoxButton } from "../search/PortalSearch";
 import { DEFAULT_ICON, localize, LucideIcon } from "../services";
-import { ServiceSearch } from "../ServiceSearch";
 import { Widgets } from "../widgets/Widgets";
 
 /** The newest notice by date; ties go to the one listed first. */
@@ -131,14 +128,6 @@ export default function Home() {
   const content = useHomeContent("services");
   const services = content.data?.services ?? [];
   const groups = groupServices(services, content.data?.categories ?? []);
-  const [query, setQuery] = useState("");
-  const searching = query.trim() !== "";
-  const shown = searchServices(groups, query);
-  const count = shown.reduce((sum, group) => sum + group.services.length, 0);
-  const openFirst = () => {
-    const first = shown[0]?.services[0];
-    if (searching && first) window.open(first.url, "_blank", "noreferrer");
-  };
   const text = (value: Parameters<typeof localize>[0]) => localize(value, i18n.language);
 
   let list: React.ReactNode;
@@ -163,6 +152,7 @@ export default function Home() {
     <Separator my="4" />
 
     <Stack gap="6">
+      <SearchBoxButton />
       <Widgets />
       <TitleBar level={2} title={t("home.title")} description={t("home.description")} />
       {content.stale && (
@@ -170,28 +160,14 @@ export default function Home() {
           {t("home.stale")}
         </Text>
       )}
-      {services.length > 0 && (
-        <>
-          <ServiceSearch value={query} onChange={setQuery} onSubmit={openFirst} />
-          <VisuallyHidden role="status">
-            {searching && t("home.searchResults", { count })}
-          </VisuallyHidden>
-        </>
-      )}
       {list ?? (services.length === 0 ? (
         <EmptyState
           icon={<LuLayoutGrid />}
           title={t("home.emptyTitle")}
           description={t("home.emptyDescription")}
         />
-      ) : count === 0 ? (
-        <EmptyState
-          icon={<LuSearchX />}
-          title={t("home.noMatchTitle")}
-          description={t("home.noMatchDescription")}
-        />
       ) : (
-        shown.map((group) => (
+        groups.map((group) => (
           <Stack as="section" key={group.category?.id ?? ""} gap="3">
             {groups.length > 1 && (
               <TitleBar

@@ -41,6 +41,7 @@ import { useMe } from "./integrations/content";
 import i18n, { detectLanguage, LANGUAGE_OPTIONS, setLanguage } from "./i18n";
 import { promptInstall, useInstallPrompt } from "./install";
 import { APP_NAME, appTitle, THEME_COLOR } from "./manifest";
+import { PortalSearch, SearchButton } from "./search/PortalSearch";
 
 export async function clientLoader() {
   // Before the first render, so the page never shows in the wrong language.
@@ -119,11 +120,13 @@ export default function App() {
     <AuthProvider>
       <QueryClientProvider client={queryClient}>
         <AppCommitProvider buildCommit={null} frontendOutdated={frontendOutdated}>
-          <Frame>
-            <AutoSignIn fallback={<HydrateFallback />}>
-              <Outlet />
-            </AutoSignIn>
-          </Frame>
+          <PortalSearch>
+            <Frame>
+              <AutoSignIn fallback={<HydrateFallback />}>
+                <Outlet />
+              </AutoSignIn>
+            </Frame>
+          </PortalSearch>
           <Toaster />
         </AppCommitProvider>
       </QueryClientProvider>
@@ -158,7 +161,12 @@ function Frame({ children }: { children: React.ReactNode }) {
       orgName={orgName}
       nav={nav.length > 0 ? nav : undefined}
       renderLink={(href, children) => <Link to={href}>{children}</Link>}
-      actions={<InstallButton />}
+      actions={
+        <>
+          <SearchButton />
+          <InstallButton />
+        </>
+      }
       account={<Account />}
       buildInfo={
         <BuildInfo

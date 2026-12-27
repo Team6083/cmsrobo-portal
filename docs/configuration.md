@@ -16,6 +16,11 @@ The build contains no environment-specific values. At start-up the app fetches `
 | `widgets[].type` | yes | Which system's API: `procurement-hub`. |
 | `widgets[].api` | yes | The name in `apis` of that system's API. |
 | `widgets[].url` | yes | The system's web app, which the widget links into; `http` or `https` only. For `procurement-hub`, that is [SupplyHub](https://github.com/Team6083/SupplyHub). |
+| `search` | no | The team systems the portal's search asks, for signed-in users, in the order their results show. Default: none; the search then covers the portal's own services, pages and news. |
+| `search[].type` | yes | Which system's API: `partbook`, `procurement-hub` or `scrollback`. |
+| `search[].api` | yes | The name in `apis` of that system's API. |
+| `search[].url` | yes | The system's web app, which the results link into; `http` or `https` only. |
+| `search[].name` | no | Shown beside the heading, to tell two sources of one type apart, e.g. a Slack workspace's name. |
 
 The home page's services, categories and news are not in `config.json`: admins manage them on the portal's Manage page ([content-api.md](content-api.md)). A `config.json` that still has `services`, `categories` or `news` is invalid.
 
@@ -26,6 +31,18 @@ A widget calls its API from the browser with the signed-in user's access token, 
 | `type` | Calls | Shows |
 | --- | --- | --- |
 | `procurement-hub` | `GET /api/v1/me/tasks` | Drafts, proposals, reviews and returned items; for purchasers and receivers also items to purchase, draft orders, delivery problems, lines to close and deliveries to match. Links open the matching SupplyHub pages. procurement-hub's `CORS_ALLOWED_ORIGINS` must include the portal's origin. |
+
+### Search
+
+The search opens on every page from the header, with `/` or with Ctrl+K (⌘K on a Mac). The browser calls each system's existing search API directly with the user's token, so everyone finds only what they may see there. Each system's `CORS_ALLOWED_ORIGINS` must include the portal's origin, and the token must carry its audience and roles ([keycloak.md](keycloak.md#mappers)). A system that answers 403 is left out; one that fails says so without holding up the others.
+
+| `type` | Calls | Finds | `url` |
+| --- | --- | --- | --- |
+| `partbook` | `GET /api/v1/parts`, `GET /api/v1/companies` | Parts by name, manufacturer part number or supplier SKU; companies by name or alias | SupplyHub |
+| `procurement-hub` | `GET /api/v1/batches`, `GET /api/v1/vendor-orders` | Batches by title; vendor orders by `VO-` number or the vendor's order number | SupplyHub |
+| `scrollback` | `GET /api/v1/search` | Archived Slack messages, one source per workspace | The workspace's page in Scrollback, `https://<scrollback host>/w/<key>/` |
+
+To add a system, write its adapter in `src/integrations/`, add its type to `SEARCH_SOURCE_TYPES` in `src/config-schema.ts`, and list what it finds in `src/search/sources.ts`.
 
 Nothing about the organization is in the repository: its name and its Keycloak address come from `config.json`, its services and news from the content API.
 

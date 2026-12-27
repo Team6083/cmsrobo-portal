@@ -15,6 +15,21 @@ export type WidgetConfig = {
   url: string;
 };
 
+/** The kinds of system the portal's search can ask besides itself. */
+export const SEARCH_SOURCE_TYPES = ["partbook", "procurement-hub", "scrollback"] as const;
+export type SearchSourceType = (typeof SEARCH_SOURCE_TYPES)[number];
+
+/** A system the search asks through one of `apis`, linking what it finds into that system's web app. */
+export type SearchSourceConfig = {
+  type: SearchSourceType;
+  /** The key in `apis` the search calls. */
+  api: string;
+  /** The system's web app, which the results link to. */
+  url: string;
+  /** Tells two sources of one type apart, e.g. a Slack workspace's name. */
+  name?: string;
+};
+
 export type AppConfig = {
   /** Every API the app calls, keyed by service name. */
   apis: Record<string, { baseUrl: string }>;
@@ -23,6 +38,8 @@ export type AppConfig = {
   orgName?: string;
   /** Widgets above the services, in order. */
   widgets: WidgetConfig[];
+  /** The systems the search asks for signed-in users, in the order their results show. */
+  search: SearchSourceConfig[];
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -47,16 +64,20 @@ function isWebUrl(value: unknown): value is string {
 /** Home page content that config.json used to hold; it now comes from the content API. */
 export const MOVED_TO_CONTENT_API = ["services", "categories", "news"] as const;
 
-function widgetIssues(widget: unknown, path: string, apiNames: Set<string>): string[] {
-  if (!isRecord(widget)) return [`${path} is not an object`];
+/** What widgets and search sources share: a known type, one of the apis, and a web app to link to. */
+function integrationIssues(entry: unknown, path: string, types: readonly string[], apiNames: Set<string>): string[] {
+  if (!isRecord(entry)) return [`${path} is not an object`];
   const issues: string[] = [];
-  if (!WIDGET_TYPES.includes(widget.type as WidgetType)) {
-    issues.push(`${path}.type must be one of ${WIDGET_TYPES.join(", ")}`);
+  if (!types.includes(entry.type as string)) {
+    issues.push(`${path}.type must be one of ${types.join(", ")}`);
   }
-  if (typeof widget.api !== "string" || !apiNames.has(widget.api)) {
+  if (typeof entry.api !== "string" || !apiNames.has(entry.api)) {
     issues.push(`${path}.api must be the name of one of the apis`);
   }
-  if (!isWebUrl(widget.url)) issues.push(`${path}.url must be an http or https URL`);
+  if (!isWebUrl(entry.url)) issues.push(`${path}.url must be an http or https URL`);
+  if (entry.name !== undefined && !isNonEmptyString(entry.name)) {
+    issues.push(`${path}.name must be a non-empty string when set`);
+  }
   return issues;
 }
 
@@ -94,15 +115,18 @@ export function configIssues(raw: unknown): string[] {
     }
   }
 
-  if (raw.widgets !== undefined) {
-    if (!Array.isArray(raw.widgets)) {
-      issues.push("widgets must be an array");
-    } else {
-      const apiNames = new Set(isRecord(raw.apis) ? Object.keys(raw.apis) : []);
-      raw.widgets.forEach((widget, i) =>
-        issues.push(...widgetIssues(widget, `widgets[${i}]`, apiNames)),
-      );
+  const apiNames = new Set(isRecord(raw.apis) ? Object.keys(raw.apis) : []);
+  for (const [key, types] of [
+    ["widgets", WIDGET_TYPES],
+    ["search", SEARCH_SOURCE_TYPES],
+  ] as const) {
+    const entries = raw[key];
+    if (entries === undefined) continue;
+    if (!Array.isArray(entries)) {
+      issues.push(`${key} must be an array`);
+      continue;
     }
+    entries.forEach((entry, i) => issues.push(...integrationIssues(entry, `${key}[${i}]`, types, apiNames)));
   }
 
   return issues;
@@ -110,6 +134,6 @@ export function configIssues(raw: unknown): string[] {
 
 /** The config with defaults filled in; call only when configIssues found nothing. */
 export function normalizeConfig(raw: unknown): AppConfig {
-  const config = raw as Omit<AppConfig, "widgets"> & Partial<Pick<AppConfig, "widgets">>;
-  return { ...config, widgets: config.widgets ?? [] };
+  const config = raw as Omit<AppConfig, "widgets" | "search"> & Partial<Pick<AppConfig, "widgets" | "search">>;
+  return { ...config, widgets: config.widgets ?? [], search: config.search ?? [] };
 }

@@ -1,5 +1,6 @@
 import { UnexpectedResponseError } from "./api";
-import { appLink, taskRows } from "./procurement-hub";
+import { appLink } from "./api";
+import { taskRows } from "./procurement-hub";
 
 const member = {
   proposalDrafts: [],

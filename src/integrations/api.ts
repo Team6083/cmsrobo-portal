@@ -1,5 +1,6 @@
 import { ApiError, readApiError } from "@team6083/ui";
 import { useAuth } from "react-oidc-context";
+import type { z } from "zod";
 
 /** An API answered, but not in the shape the integration expects. */
 export class UnexpectedResponseError extends Error {
@@ -54,11 +55,43 @@ export async function getJson(url: string, tokens: TokenSource, signal?: AbortSi
   }
 }
 
+/** getJson, checked against what the integration reads of the response. */
+export async function getParsed<S extends z.ZodType>(
+  url: string,
+  schema: S,
+  tokens: TokenSource,
+  signal?: AbortSignal,
+): Promise<z.infer<S>> {
+  const parsed = schema.safeParse(await getJson(url, tokens, signal));
+  if (!parsed.success) throw new UnexpectedResponseError(parsed.error.message);
+  return parsed.data;
+}
+
+/** A page of another system's web app, keeping any base path its URL has. */
+export function appLink(appUrl: string, path: string): string {
+  const root = appUrl.endsWith("/") ? appUrl : `${appUrl}/`;
+  return new URL(path, root).href;
+}
+
+let renewing: Promise<string | undefined> | undefined;
+
+/**
+ * Renews once for every request that asks meanwhile. A refresh token works
+ * only once, so of several renewals side by side, as when a search's requests
+ * all get a 401, Keycloak would refuse all but one and end the session.
+ */
+export function shareRenewal(renew: () => Promise<string | undefined>): Promise<string | undefined> {
+  renewing ??= renew().finally(() => {
+    renewing = undefined;
+  });
+  return renewing;
+}
+
 /** The signed-in user's tokens, for getJson. */
 export function useTokenSource(): TokenSource {
   const auth = useAuth();
   return {
     token: () => auth.user?.access_token,
-    renew: async () => (await auth.signinSilent())?.access_token,
+    renew: () => shareRenewal(async () => (await auth.signinSilent())?.access_token),
   };
 }

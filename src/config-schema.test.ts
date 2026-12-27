@@ -68,8 +68,26 @@ describe("configIssues", () => {
   });
 });
 
+describe("search sources", () => {
+  const source = { type: "scrollback", api: "orders", url: "https://scrollback.example.org/w/alpha/" };
+
+  it("accepts sources that name one of the apis, with or without a name", () => {
+    expect(configIssues({ ...valid, search: [source, { ...source, name: "Alpha" }] })).toEqual([]);
+  });
+
+  it("names each problem", () => {
+    expect(configIssues({ ...valid, search: [{ type: "wiki", api: "x", url: "/", name: "" }] })).toEqual([
+      "search[0].type must be one of partbook, procurement-hub, scrollback",
+      "search[0].api must be the name of one of the apis",
+      "search[0].url must be an http or https URL",
+      "search[0].name must be a non-empty string when set",
+    ]);
+    expect(configIssues({ ...valid, search: {} })).toEqual(["search must be an array"]);
+  });
+});
+
 describe("normalizeConfig", () => {
-  it("defaults widgets to none", () => {
-    expect(normalizeConfig(valid).widgets).toEqual([]);
+  it("defaults widgets and search to none", () => {
+    expect(normalizeConfig(valid)).toMatchObject({ widgets: [], search: [] });
   });
 });

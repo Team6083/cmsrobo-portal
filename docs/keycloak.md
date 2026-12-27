@@ -26,7 +26,11 @@ One Audience mapper per API the portal calls, on this client's dedicated scope (
 | API | Included Client Audience |
 | --- | --- |
 | The portal's content API | `portal-api` |
-| procurement-hub (widget `procurement-hub`) | `procurement-hub-api` |
+| procurement-hub (widget and search `procurement-hub`) | `procurement-hub-api` |
+| partbook (search `partbook`) | `partbook-api` |
+| Scrollback (search `scrollback`) | Its `OIDC_AUDIENCE` |
+
+Scrollback also reads the user's Slack ID from the token: copy the mapper for its `OIDC_SLACK_CLAIM` (default `slack_user_id`) from Scrollback's own client, with *Add to access token* on.
 
 And a Group Membership mapper on the same scope, for items restricted to groups ([content-api.md](content-api.md#who-sees-what)):
 
@@ -43,6 +47,8 @@ Assign to the dedicated scope (*Scope → Assign role*) the roles an API the por
 | API | Roles |
 | --- | --- |
 | procurement-hub | The client roles of `procurement-hub-api` named in its `ALLOWED_ROLES`, `PURCHASER_ROLES` and `RECEIVER_ROLES`. Without them the widget says the user has no access, or leaves out purchasing and receiving work. |
+| partbook | The client roles of `partbook-api` named in its `ALLOWED_ROLES`, if set. Without them its results are left out of the search. |
+| Scrollback | The roles named in its `ALLOWED_ROLES`, if set. Leave its `ADMIN_ROLES` out: the search then shows admins what members see. |
 
 procurement-hub must be v0.3.0 or later, and its `MEMBERSHIP_SYNC_CLIENTS` must not list the portal's client. Older versions sync team memberships from every token they receive ([Team6083/procurement-hub#149](https://github.com/Team6083/procurement-hub/issues/149)): the portal's token lacks the claims the role-mapping rules match, so the sync would drop the user's team memberships and batch assignments.
 

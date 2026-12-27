@@ -1,9 +1,13 @@
-// procurement-hub's GET /api/v1/me/tasks, reduced to what the home page shows:
+// procurement-hub, whose web app is SupplyHub: its batch and order search, and
+// GET /api/v1/me/tasks, reduced to what the home page shows:
 // how much work of each kind waits for the user, and where in SupplyHub, its web
 // app, it is done. Its shape is checked here, so a change on procurement-hub's side
 // shows as an error in the widget rather than wrong numbers.
 
-import { getJson, UnexpectedResponseError, type TokenSource } from "./api";
+import { z } from "zod";
+
+import { HITS_PER_KIND, type SearchPage, type SearchRequest } from "../search/types";
+import { appLink, getJson, getParsed, UnexpectedResponseError, type TokenSource } from "./api";
 
 /** The kinds of work, in the order SupplyHub's own home page lists them. */
 export const TASK_KINDS = [
@@ -84,12 +88,57 @@ export function taskRows(body: unknown): TaskRow[] {
   })).filter((row) => row.count > 0);
 }
 
-/** A page of SupplyHub, keeping any base path its URL has. */
-export function appLink(appUrl: string, path: string): string {
-  const root = appUrl.endsWith("/") ? appUrl : `${appUrl}/`;
-  return new URL(path, root).href;
-}
-
 export async function fetchTaskRows(baseUrl: string, tokens: TokenSource, signal?: AbortSignal): Promise<TaskRow[]> {
   return taskRows(await getJson(new URL("/api/v1/me/tasks", baseUrl).href, tokens, signal));
+}
+
+const BatchesSchema = z.object({
+  items: z.array(
+    z.object({ id: z.string(), number: z.number().nullable(), title: z.string(), description: z.string() }),
+  ),
+  nextCursor: z.string().nullable(),
+});
+
+const VendorOrdersSchema = z.object({
+  items: z.array(
+    z.object({ id: z.string(), number: z.number(), vendorName: z.string(), externalOrderNo: z.string() }),
+  ),
+  nextCursor: z.string().nullable(),
+});
+
+/** Purchasing batches the user can read, by title. */
+export async function searchBatches({ baseUrl, appUrl, tokens, query, signal }: SearchRequest): Promise<SearchPage> {
+  const params = new URLSearchParams({ q: query, limit: String(HITS_PER_KIND) });
+  const page = await getParsed(new URL(`/api/v1/batches?${params}`, baseUrl).href, BatchesSchema, tokens, signal);
+  return {
+    hits: page.items.map((batch) => ({
+      id: batch.id,
+      title: batch.number === null ? batch.title : `#${batch.number} ${batch.title}`,
+      detail: batch.description || undefined,
+      href: appLink(appUrl, `batches/${encodeURIComponent(batch.id)}`),
+    })),
+    moreHref: page.nextCursor ? appLink(appUrl, `batches?${new URLSearchParams({ q: query })}`) : undefined,
+  };
+}
+
+/** Vendor orders the user can see, by VO number or the vendor's own order number. */
+export async function searchVendorOrders({
+  baseUrl,
+  appUrl,
+  tokens,
+  query,
+  signal,
+}: SearchRequest): Promise<SearchPage> {
+  const params = new URLSearchParams({ q: query, limit: String(HITS_PER_KIND) });
+  const url = new URL(`/api/v1/vendor-orders?${params}`, baseUrl).href;
+  const page = await getParsed(url, VendorOrdersSchema, tokens, signal);
+  return {
+    hits: page.items.map((order) => ({
+      id: order.id,
+      title: `VO-${order.number} ${order.vendorName}`,
+      detail: order.externalOrderNo || undefined,
+      href: appLink(appUrl, `vendor-orders/${encodeURIComponent(order.id)}`),
+    })),
+    moreHref: page.nextCursor ? appLink(appUrl, `vendor-orders?${new URLSearchParams({ q: query })}`) : undefined,
+  };
 }
