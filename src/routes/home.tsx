@@ -1,8 +1,10 @@
 import {
   Alert,
   Badge,
+  Box,
   Button,
   Card,
+  Flex,
   Heading,
   HStack,
   Icon,
@@ -147,12 +149,16 @@ export default function Home() {
   }
 
   return (<>
-    <AtAGlance />
+    <Flex direction={{ base: "column", md: "row" }} align={{ md: "center" }} gap="4">
+      <Box flex="1" minW="0">
+        <AtAGlance />
+      </Box>
+      <SearchBoxButton />
+    </Flex>
 
     <Separator my="4" />
 
     <Stack gap="6">
-      <SearchBoxButton />
       <Widgets />
       <TitleBar level={2} title={t("home.title")} description={t("home.description")} />
       {content.stale && (

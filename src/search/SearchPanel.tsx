@@ -280,7 +280,14 @@ export function SearchPanel({
             onKeyDown={onKeyDown}
           />
         </InputGroup>
-        <CloseButton aria-label={t("search.close")} onClick={onClose} />
+        {/* In the corner where there is room, so the box is centered over the results. */}
+        <CloseButton
+          aria-label={t("search.close")}
+          onClick={onClose}
+          position={{ lg: "absolute" }}
+          top={{ lg: "4" }}
+          insetEnd={{ lg: "4" }}
+        />
       </HStack>
 
       <Box flex="1" minH="0" overflowY="auto" overscrollBehavior="contain">
