@@ -6,6 +6,9 @@
 /.react-router/
 /build/
 
+# Workers runtime types, written by `npm run typecheck`
+/worker/worker-configuration.d.ts
+
 # Runtime config and generated Cloudflare config
 /config.local.json
 /old-config.local.json
