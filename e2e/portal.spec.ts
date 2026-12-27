@@ -16,6 +16,24 @@ test("lists the services from the content API", async ({ page }) => {
   await expect(page).toHaveTitle("Portal · Example Robotics");
 });
 
+test("finds a service from the keyboard", async ({ page }) => {
+  await page.goto("/");
+  const box = page.getByRole("searchbox", { name: "Search services" });
+  await expect(box).toBeVisible();
+  await page.keyboard.press("/");
+  await expect(box).toBeFocused();
+  await page.keyboard.type("arch");
+  await expect(page.getByRole("link", { name: "Open Archive" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Wiki" })).toBeHidden();
+
+  await page.context().route("https://archive.example.test/", (route) =>
+    route.fulfill({ contentType: "text/html", body: "Archive" }),
+  );
+  const popup = page.waitForEvent("popup");
+  await page.keyboard.press("Enter");
+  await expect(await popup).toHaveURL("https://archive.example.test/");
+});
+
 test.describe("in Traditional Chinese", () => {
   test.use({ locale: "zh-TW" });
 

@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { UiProvider } from "@team6083/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
@@ -258,6 +259,69 @@ describe("Home", () => {
     renderHome();
     await screen.findByRole("link", { name: "Open Wiki" });
     expect(Object.keys(window.localStorage)).toContain("portal.content.v2.services.anonymous");
+  });
+});
+
+describe("searching the services", () => {
+  it.each(["/", "{Control>}k{/Control}", "{Meta>}k{/Meta}"])("focuses the box with %s", async (keys) => {
+    renderHome();
+    const box = await screen.findByRole("searchbox", { name: "Search services" });
+    await userEvent.keyboard(keys);
+    expect(box).toHaveFocus();
+    expect(box).toHaveValue("");
+  });
+
+  it("types a / once in the box", async () => {
+    renderHome();
+    const box = await screen.findByRole("searchbox");
+    await userEvent.type(box, "a/b");
+    expect(box).toHaveValue("a/b");
+  });
+
+  it("shows only what matches; Escape clears, then leaves the box", async () => {
+    renderHome();
+    const box = await screen.findByRole("searchbox");
+    await userEvent.type(box, "封存");
+    expect(screen.getByRole("link", { name: "Open Archive" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open Wiki" })).not.toBeInTheDocument();
+    expect(screen.getByText("1 service found")).toBeInTheDocument();
+
+    await userEvent.keyboard("{Escape}");
+    expect(box).toHaveValue("");
+    expect(box).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Open Wiki" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(box).not.toHaveFocus();
+  });
+
+  it("opens the first match with Enter, and nothing when there is none", async () => {
+    const open = vi.fn();
+    vi.stubGlobal("open", open);
+    renderHome();
+    const box = await screen.findByRole("searchbox");
+    await userEvent.type(box, "{Enter}");
+    await userEvent.type(box, "nothing like it{Enter}");
+    expect(screen.getByText("No services match")).toBeInTheDocument();
+    expect(open).not.toHaveBeenCalled();
+
+    await userEvent.clear(box);
+    await userEvent.type(box, "arch{Enter}");
+    expect(open).toHaveBeenCalledExactlyOnceWith("https://archive.example.org/", "_blank", "noreferrer");
+  });
+
+  it("keeps the category heading when one category is left", async () => {
+    categories = [{ id: "docs", name: "Documents" }];
+    services = services.map((service, i) => (i === 0 ? { ...service, category: "docs" } : service));
+    renderHome();
+    await userEvent.type(await screen.findByRole("searchbox"), "wiki");
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Documents"]);
+  });
+
+  it("has no box when there are no services", async () => {
+    services = [];
+    renderHome();
+    await screen.findByText("No services yet");
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
   });
 });
 
