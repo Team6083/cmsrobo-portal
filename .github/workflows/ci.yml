@@ -35,17 +35,17 @@ jobs:
       - name: Type check
         if: ${{ !cancelled() }}
         run: npm run typecheck
+        env:
+          WRANGLER_HIDE_BANNER: "true"
 
       - name: Lint
         if: ${{ !cancelled() }}
         run: npm run lint
 
-      # api/openapi.yaml and the Worker's runtime types are generated and committed.
+      # src/lucide-names.ts and api/openapi.yaml are generated and committed.
       - name: Generated files are current
         if: ${{ !cancelled() }}
         run: npm run check:generated
-        env:
-          WRANGLER_HIDE_BANNER: "true"
 
       # Both projects: the SPA in jsdom, the Worker in workerd with a local D1.
       - name: Test

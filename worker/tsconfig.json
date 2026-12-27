@@ -1,6 +1,6 @@
 {
   // The Worker and its tests: Workers runtime types (worker-configuration.d.ts,
-  // from `npm run types:worker`), no DOM. The root tsconfig leaves worker/ out.
+  // not committed; `npm run typecheck` writes it), no DOM. The root tsconfig leaves worker/ out.
   "compilerOptions": {
     "target": "ES2022",
     "module": "ES2022",
