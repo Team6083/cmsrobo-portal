@@ -5,8 +5,9 @@ import { configIssues, normalizeConfig, type AppConfig } from "./config-schema";
 
 export type { AppConfig, SearchSourceConfig, SearchSourceType, WidgetConfig, WidgetType } from "./config-schema";
 
-// The app checks config.json itself because @team6083/ui doesn't accept `apis`
-// yet (https://github.com/Team6083/ui/issues/71).
+// The app checks all of config.json itself, without baseConfigIssues from
+// @team6083/ui: the build runs the same checks in Node (config-schema.ts, no
+// imports), and a portal that calls no other API may leave `apis` empty.
 export function parseConfig(raw: unknown): AppConfig {
   const issues = configIssues(raw);
   if (issues.length > 0) throw new ConfigError(issues);
