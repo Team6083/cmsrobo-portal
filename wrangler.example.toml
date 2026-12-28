@@ -55,6 +55,11 @@ name = "PORTAL_RL_BAD_TOKEN"
 namespace_id = "2006"
 simple = { limit = 10, period = 60 }
 
+[[ratelimits]]
+name = "PORTAL_RL_SEARCH"
+namespace_id = "2007"
+simple = { limit = 60, period = 60 }
+
 [vars]
 # From APP_CONFIG's oidc.authority.
 OIDC_ISSUER = "https://keycloak.example.org/realms/example"
@@ -62,6 +67,7 @@ OIDC_AUDIENCE = "portal-api"
 ADMIN_ROLES = "portal-api:admin"
 # Optional: NEWS_ROLES (who else may manage the news), ALLOWED_ROLES, OIDC_CLOCK_SKEW (default 60s), OIDC_GROUPS_CLAIM
 # (default groups), LOG_LEVEL (default info).
+# For the wiki search: WIKI_URL, WIKI_SITE_ID, and the secret WIKI_API_KEY (never in this file).
 APP_VERSION = "1.0.0"
 APP_COMMIT = "0000000000000000000000000000000000000000"
 
@@ -106,3 +112,8 @@ simple = { limit = 10, period = 60 }
 name = "PORTAL_RL_BAD_TOKEN"
 namespace_id = "2106"
 simple = { limit = 10, period = 60 }
+
+[[previews.ratelimits]]
+name = "PORTAL_RL_SEARCH"
+namespace_id = "2107"
+simple = { limit = 60, period = 60 }

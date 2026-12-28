@@ -17,7 +17,7 @@ import { ServicesDocumentSchema } from "../src/services-document";
 import { bearerToken, ExpiredToken, verifyAccessToken, type Viewer } from "./auth";
 import { cached, type ContentCache } from "./cache";
 import { auditChanges, sameContent } from "./diff";
-import { readSettings, type Env, type Settings } from "./env";
+import { readSettings, readWikiSettings, type Env, type Settings } from "./env";
 import {
   HttpError,
   errorResponse,
@@ -48,6 +48,7 @@ import {
   type StoredNews,
 } from "./store";
 import { NEWS_SHOWN, visibleNews, visibleServices } from "./visibility";
+import { searchWiki } from "./wiki";
 
 export type Deps = {
   /** The keys to check tokens from this issuer with. */
@@ -58,6 +59,8 @@ export type Deps = {
 /** Seconds the unfiltered content stays in the Worker's cache. */
 export const SERVICES_CACHE_SECONDS = 15 * 60;
 export const NEWS_CACHE_SECONDS = 60;
+/** Seconds a wiki search's results are shared by everyone who types the same. */
+export const WIKI_CACHE_SECONDS = 60;
 /** How many of the newest news items are cached and filtered per caller. */
 export const NEWS_CACHED = 50;
 
@@ -185,6 +188,35 @@ const getMe: Handler = async (ctx) => {
     allowed: viewer.allowed,
   };
   return json(me, { headers: { "Cache-Control": "private, no-store" } });
+};
+
+// ---- Searching the wiki ----
+
+const QUERY_MAX = 200;
+
+const getWikiSearch: Handler = async (ctx) => {
+  const viewer = await requireViewer(ctx);
+  // The key finds what any member may read, so only members may ask.
+  if (!viewer.allowed) throw new HttpError(403, "forbidden", "Only members can search the wiki");
+  await enforce(ctx.env.PORTAL_RL_SEARCH, viewer.sub);
+  const query = (ctx.url.searchParams.get("q") ?? "").trim();
+  if (query === "" || query.length > QUERY_MAX) {
+    throw invalidFields([{ field: "q", code: "out_of_range", message: `Between 1 and ${QUERY_MAX} characters` }]);
+  }
+  const read = readWikiSettings(ctx.env);
+  if ("issues" in read) {
+    ctx.log("error", "config_error", { issues: read.issues });
+    throw new HttpError(503, "wiki_not_configured", "The wiki search is not set up");
+  }
+  const found = await cached(
+    ctx.deps.cache,
+    `wiki-search?${new URLSearchParams({ q: query })}`,
+    ctx.url.origin,
+    WIKI_CACHE_SECONDS,
+    () => searchWiki(read.wiki, query, ctx.log),
+    ctx.waitUntil,
+  );
+  return json(found, { headers: { "Cache-Control": "private, no-store" } });
 };
 
 // ---- Managing services ----
@@ -343,6 +375,7 @@ export const ROUTES: Route[] = [
   route("/api/v1/services", { GET: getServices }),
   route("/api/v1/news", { GET: getHomeNews }),
   route("/api/v1/me", { GET: getMe }),
+  route("/api/v1/search/wiki", { GET: getWikiSearch }),
   route("/api/v1/admin/services", { GET: adminGetServices, PUT: adminPutServices }),
   route("/api/v1/admin/news", { GET: adminListNews, POST: adminCreateNews }),
   route("/api/v1/admin/news/{id}", { GET: adminGetNews, PATCH: adminPatchNews, DELETE: adminDeleteNews }),

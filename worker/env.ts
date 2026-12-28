@@ -11,6 +11,7 @@ export interface Env {
   PORTAL_RL_NEWS_OTHER: RateLimit;
   PORTAL_RL_WRITE: RateLimit;
   PORTAL_RL_BAD_TOKEN: RateLimit;
+  PORTAL_RL_SEARCH: RateLimit;
   OIDC_ISSUER?: string;
   OIDC_AUDIENCE?: string;
   OIDC_CLOCK_SKEW?: string;
@@ -19,6 +20,10 @@ export interface Env {
   NEWS_ROLES?: string;
   ALLOWED_ROLES?: string;
   LOG_LEVEL?: string;
+  WIKI_URL?: string;
+  WIKI_SITE_ID?: string;
+  /** A secret, not one of the generated vars. */
+  WIKI_API_KEY?: string;
   APP_VERSION?: string;
   APP_COMMIT?: string;
 }
@@ -49,6 +54,7 @@ const BINDINGS = [
   "PORTAL_RL_NEWS_OTHER",
   "PORTAL_RL_WRITE",
   "PORTAL_RL_BAD_TOKEN",
+  "PORTAL_RL_SEARCH",
 ] as const;
 
 const DURATION_UNITS: Record<string, number> = { ms: 0.001, s: 1, m: 60, h: 3600, d: 86400 };
@@ -124,4 +130,32 @@ export function readSettings(env: Env): { settings: Settings } | { issues: strin
       commit: setting(env.APP_COMMIT) ?? "unknown",
     },
   };
+}
+
+export type WikiSettings = {
+  /** Without a trailing slash. */
+  url: string;
+  siteId: string;
+  apiKey: string;
+};
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/**
+ * The wiki search's settings, or every problem with them. Apart from
+ * readSettings: a wiki not (or half) set up fails that search alone, not the
+ * home page.
+ */
+export function readWikiSettings(env: Env): { wiki: WikiSettings } | { issues: string[] } {
+  const issues: string[] = [];
+  const url = setting(env.WIKI_URL);
+  if (!url) issues.push("WIKI_URL is not set");
+  else if (!/^https?:\/\//.test(url)) issues.push("WIKI_URL must be an http(s) URL");
+  const siteId = setting(env.WIKI_SITE_ID);
+  if (!siteId) issues.push("WIKI_SITE_ID is not set");
+  else if (!UUID.test(siteId)) issues.push("WIKI_SITE_ID must be the site's UUID");
+  const apiKey = setting(env.WIKI_API_KEY);
+  if (!apiKey) issues.push("WIKI_API_KEY is not set");
+  if (issues.length > 0) return { issues };
+  return { wiki: { url: url!.replace(/\/+$/, ""), siteId: siteId!, apiKey: apiKey! } };
 }

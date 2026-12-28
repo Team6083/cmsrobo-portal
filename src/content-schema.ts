@@ -286,3 +286,21 @@ function issueFields(issue: Issue, base: readonly PropertyKey[]): FieldError[] {
 export function fieldErrors(error: z.ZodError): FieldError[] {
   return error.issues.flatMap((issue) => issueFields(issue as Issue, []));
 }
+
+// ---- Searching the wiki ----
+
+/** The wiki pages a search found, best first; `total` counts those left out too. */
+export const WikiSearchResponseSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      locale: z.string(),
+      /** Without the locale and a leading slash. */
+      path: z.string(),
+      title: z.string(),
+      description: z.string(),
+    }),
+  ),
+  total: z.number().int(),
+});
+export type WikiSearchResponse = z.infer<typeof WikiSearchResponseSchema>;

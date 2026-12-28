@@ -48,6 +48,9 @@ function run(env: Record<string, string>) {
       OIDC_CLOCK_SKEW: "",
       OIDC_GROUPS_CLAIM: "",
       LOG_LEVEL: "",
+      WIKI_URL: "",
+      WIKI_SITE_ID: "",
+      WIKI_API_KEY: "",
       ...env,
     },
     encoding: "utf8",
@@ -97,9 +100,12 @@ describe("write-config", () => {
   });
 
   it("gives Previews this build's database and settings, with rate limit counters of their own", () => {
-    const result = run({ ...WORKERS_BUILD, APP_CONFIG: JSON.stringify(config), ALLOWED_ROLES: "member", NEWS_ROLES: "team-portal-api:news" });
+    const result = run({ ...WORKERS_BUILD, APP_CONFIG: JSON.stringify(config), ALLOWED_ROLES: "member", NEWS_ROLES: "team-portal-api:news", WIKI_URL: "https://wiki.example.org", WIKI_API_KEY: "hush" });
     expect(result.status).toBe(0);
     const wrangler = readJsonc("wrangler.jsonc");
+    expect(wrangler.vars.WIKI_URL).toBe("https://wiki.example.org");
+    // A secret: set on the Worker, never written to a file.
+    expect(JSON.stringify(wrangler)).not.toContain("hush");
     expect(wrangler.d1_databases).toEqual([
       expect.objectContaining({ binding: "DB", database_id: WORKERS_BUILD.D1_DATABASE_ID }),
     ]);

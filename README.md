@@ -47,6 +47,7 @@ Set up the Worker once in Cloudflare (Workers & Pages → Create → Import a re
 | Build variable `OIDC_AUDIENCE` | The content API's client ID in Keycloak, e.g. `portal-api` ([docs/keycloak.md](docs/keycloak.md#content-api)) |
 | Build variable `ADMIN_ROLES` | Who may manage the home page (services, categories and news), e.g. `portal-api:admin` |
 | Build variable `NEWS_ROLES` | Optional: who else may manage the news, e.g. `portal-api:news`. Without it, admins only |
+| Build variables `WIKI_URL`, `WIKI_SITE_ID` and Worker secret `WIKI_API_KEY` | Optional: to search the team's Wiki.js ([docs/configuration.md](docs/configuration.md#search)) |
 | Build variable `NODE_VERSION` | The major version in `package.json` `engines` |
 | Build variable `WORKERS_DEV` | `false` to turn off the `*.workers.dev` URL once the portal's domain is attached; on when unset |
 | Build variable `PREVIEW_URLS` | `false` to give Previews no URL; on when unset, whatever `WORKERS_DEV` is |

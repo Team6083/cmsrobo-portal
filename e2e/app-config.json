@@ -39,6 +39,10 @@
       "api": "scrollback",
       "url": "https://scrollback.example.test/w/alpha/",
       "name": "Alpha"
+    },
+    {
+      "type": "wikijs",
+      "url": "https://wiki.example.test/"
     }
   ]
 }

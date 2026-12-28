@@ -3,6 +3,7 @@ import { shareRenewal, UnexpectedResponseError } from "./api";
 import { searchCompanies, searchParts } from "./partbook";
 import { searchBatches, searchVendorOrders } from "./procurement-hub";
 import { plainText, searchMessages } from "./scrollback";
+import { searchWikiPages } from "./wikijs";
 
 const fetchMock = vi.fn<typeof fetch>();
 const request: SearchRequest = {
@@ -50,6 +51,18 @@ describe("search adapters", () => {
       title: "a.pdf",
       href: "https://app.example.org/sub/c/C?ts=1.2",
     });
+  });
+
+  it("finds wiki pages, by their path when they have no description", async () => {
+    const page = { id: "w", locale: "en", path: "guides/50% off?", title: "CNC", description: "" };
+    answer({ items: [page], total: 2 });
+    expect(await searchWikiPages(request)).toEqual({
+      hits: [{ id: "w", title: "CNC", detail: page.path, href: "https://app.example.org/sub/en/guides/50%25%20off%3F" }],
+      moreHref: "https://app.example.org/sub/_search?q=M5+%26+co",
+    });
+    expect(fetchMock.mock.calls[0][0]).toBe("https://api.example.org/api/v1/search/wiki?q=M5+%26+co");
+    answer({ items: [page], total: 1 });
+    expect((await searchWikiPages(request)).moreHref).toBeUndefined();
   });
 
   it("refuses an unexpected shape", async () => {

@@ -16,14 +16,17 @@ export type WidgetConfig = {
 };
 
 /** The kinds of system the portal's search can ask besides itself. */
-export const SEARCH_SOURCE_TYPES = ["partbook", "procurement-hub", "scrollback"] as const;
+export const SEARCH_SOURCE_TYPES = ["partbook", "procurement-hub", "scrollback", "wikijs"] as const;
 export type SearchSourceType = (typeof SEARCH_SOURCE_TYPES)[number];
 
-/** A system the search asks through one of `apis`, linking what it finds into that system's web app. */
+/** Asked through the portal's own API unless `api` names another. */
+const PORTAL_API_TYPES: readonly unknown[] = ["wikijs"] satisfies SearchSourceType[];
+
+/** A system the search asks, linking what it finds into that system's web app. */
 export type SearchSourceConfig = {
   type: SearchSourceType;
-  /** The key in `apis` the search calls. */
-  api: string;
+  /** The key in `apis` the search calls; without it, the portal's own API. */
+  api?: string;
   /** The system's web app, which the results link to. */
   url: string;
   /** Tells two sources of one type apart, e.g. a Slack workspace's name. */
@@ -71,7 +74,8 @@ function integrationIssues(entry: unknown, path: string, types: readonly string[
   if (!types.includes(entry.type as string)) {
     issues.push(`${path}.type must be one of ${types.join(", ")}`);
   }
-  if (typeof entry.api !== "string" || !apiNames.has(entry.api)) {
+  const usesPortalApi = entry.api === undefined && PORTAL_API_TYPES.includes(entry.type);
+  if (!usesPortalApi && (typeof entry.api !== "string" || !apiNames.has(entry.api))) {
     issues.push(`${path}.api must be the name of one of the apis`);
   }
   if (!isWebUrl(entry.url)) issues.push(`${path}.url must be an http or https URL`);

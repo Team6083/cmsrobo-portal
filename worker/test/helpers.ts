@@ -88,6 +88,7 @@ export function harness(overrides: Partial<Env> = {}): Harness {
     PORTAL_RL_NEWS_OTHER: limiter(),
     PORTAL_RL_WRITE: limiter(),
     PORTAL_RL_BAD_TOKEN: limiter(),
+    PORTAL_RL_SEARCH: limiter(),
   };
   const testEnv: Env = {
     DB: env.DB,

@@ -126,6 +126,10 @@ test("a signed-in user also finds what other systems hold", async ({ page }) => 
   await answer("https://scrollback-api.example.test/api/v1/search?*", {
     messages: [{ channel: "C1", ts: "1700000000.000100", threadTs: "1690000000.000200", text: "the <https://x.test|motor> &amp; more" }],
   });
+  await answer("**/api/v1/search/wiki?*", {
+    items: [{ id: "w1", locale: "en", path: "guides/motors", title: "Choosing a motor", description: "" }],
+    total: 1,
+  });
 
   await page.goto("/");
   // Back from the sign-in without a click, which found no session.
@@ -156,11 +160,14 @@ test("a signed-in user also finds what other systems hold", async ({ page }) => 
   await expect(
     page.getByRole("group", { name: "Slack messages · Alpha" }).getByRole("option", { name: /the motor & more/ }),
   ).toHaveAttribute("href", "https://scrollback.example.test/w/alpha/c/C1/t/1690000000.000200?ts=1700000000.000100");
+  await expect(
+    page.getByRole("group", { name: "Wiki pages" }).getByRole("option", { name: /Choosing a motor/ }),
+  ).toHaveAttribute("href", "https://wiki.example.test/en/guides/motors");
   // No access: left out. Failed: says so, and the rest still shows.
   await expect(page.getByRole("group", { name: "Vendor orders" })).toContainText("Couldn't load this right now.");
   await expect(page.getByRole("group", { name: "Purchasing batches" })).toHaveCount(0);
   // Once per kind, not once per letter.
-  expect(asked).toHaveLength(5);
+  expect(asked).toHaveLength(6);
 });
 
 test("the home page's search box does not cut the newest notice short", async ({ page }) => {

@@ -33,6 +33,7 @@ describe("readSettings", () => {
     PORTAL_RL_NEWS_OTHER: binding,
     PORTAL_RL_WRITE: binding,
     PORTAL_RL_BAD_TOKEN: binding,
+    PORTAL_RL_SEARCH: binding,
     OIDC_ISSUER: "https://auth.example.test/realms/team",
     OIDC_AUDIENCE: "cmsrobo-portal-api",
     ADMIN_ROLES: "cmsrobo-portal-api:admin",

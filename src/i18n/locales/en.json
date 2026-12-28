@@ -32,7 +32,8 @@
       "companies": "Companies",
       "batches": "Purchasing batches",
       "vendorOrders": "Vendor orders",
-      "messages": "Slack messages"
+      "messages": "Slack messages",
+      "wikiPages": "Wiki pages"
     },
     "more": "See all results",
     "searching": "Searching other systems…",

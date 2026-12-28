@@ -49,6 +49,7 @@ Don't edit services while rolled back to a version from before Lucide names. A s
 | `GET /services` | Anyone | Categories and services the caller may see. |
 | `GET /news` | Anyone | The newest five news items the caller may see. |
 | `GET /me` | Signed in | Who the API takes the caller for, and whether they are an admin; the SPA shows **Manage** from it. |
+| `GET /search/wiki?q=` | Signed in, passing `ALLOWED_ROLES` | Up to five of the team wiki's pages, found with the Worker's own wiki key ([configuration.md](configuration.md#search)). |
 | `GET`, `PUT /admin/services` | Admins | The whole list, replaced as one. `PUT` needs `If-Match` with the ETag from the last `GET`; a stale one is `412`. |
 | `GET`, `POST /admin/news`, `GET`, `PATCH`, `DELETE /admin/news/{id}` | Admins | One item at a time; `PATCH` and `DELETE` need `If-Match`. |
 
@@ -63,6 +64,8 @@ Don't edit services while rolled back to a version from before Lucide names. A s
 
 The Worker filters cached content for each caller. If fewer than five of the 50 cached news items are visible, one additional D1 query searches the full feed for the newest five visible items. A change reaches the person who saved it at once: after a save, their home page skips the browser's cache for five minutes. Others see it within about 2 minutes for news. For services, signed-in people see it within 20 minutes; signed-out visitors within 75 minutes, though a browser may show its old copy once more, while it fetches the new one, for up to a day after that (`stale-while-revalidate`). A service made non-public can so stay in a visitor's browser for that long. The Worker cache is per Cloudflare location and works only on a custom domain: on `*.workers.dev` and Preview URLs, every request reads D1.
 
+A wiki search's results stay in the Worker's cache for 60 seconds, shared by everyone who types the same; the browser keeps none.
+
 The home page keeps the last copy and shows it, with a note, when the API fails or turns it away: a visitor's in localStorage, a signed-in person's in sessionStorage, which goes with the tab like the session's tokens. Signing out clears both.
 
 ## Rate limits
@@ -75,10 +78,11 @@ Per client IP, per minute, counted at each Cloudflare location:
 | `PORTAL_RL_NEWS_TW` / `_OTHER` | `/news`: 120 from Taiwan, 10 from elsewhere |
 | `PORTAL_RL_WRITE` | Writes: 10 per admin (`sub`) |
 | `PORTAL_RL_BAD_TOKEN` | Requests with a token that fails the check: 10 per IP |
+| `PORTAL_RL_SEARCH` | `/search/wiki`: 60 per person (`sub`) |
 
-Over the limit is `429` with `Retry-After`. These protect D1; a request turned away still counts as a Worker request.
+Over the limit is `429` with `Retry-After`. These protect D1 and the wiki; a request turned away still counts as a Worker request.
 
-A rate limit's `namespace_id` is shared by the whole Cloudflare account: two Workers using the same id share one counter. The portal uses 2001–2006 in production and 2101–2106 in Previews (`RATE_LIMITS` in `scripts/wrangler-config.mjs`). Another Worker on the account must use other ids.
+A rate limit's `namespace_id` is shared by the whole Cloudflare account: two Workers using the same id share one counter. The portal uses 2001–2007 in production and 2101–2107 in Previews (`RATE_LIMITS` in `scripts/wrangler-config.mjs`). Another Worker on the account must use other ids.
 
 ## Development
 
