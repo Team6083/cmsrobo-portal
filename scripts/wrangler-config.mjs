@@ -45,6 +45,13 @@ const ratelimits = (offset) =>
     simple: { limit, period: 60 },
   }));
 
+/**
+ * Keeps the Worker's own JSON log lines in Workers Logs. Cloudflare's
+ * invocation logs stay off: they add the full URL and request headers, and
+ * the Worker already logs each request (worker/log.ts).
+ */
+export const OBSERVABILITY = { enabled: true, logs: { enabled: true, invocation_logs: false } };
+
 const d1 = (database) => [
   {
     binding: D1_BINDING,
@@ -80,6 +87,7 @@ export function wranglerConfig({ name, workersDev, previewUrls, assetsDirectory,
       // and doesn't count toward the Workers request allowance.
       run_worker_first: ["/api/*"],
     },
+    observability: OBSERVABILITY,
     d1_databases: d1(database),
     ratelimits: ratelimits(0),
     vars,
@@ -88,6 +96,7 @@ export function wranglerConfig({ name, workersDev, previewUrls, assetsDirectory,
     // block; a Preview build's own build variables point D1_DATABASE_ID at
     // the Previews' D1, so a branch never writes to production data.
     previews: {
+      observability: OBSERVABILITY,
       d1_databases: d1(database),
       ratelimits: ratelimits(PREVIEW_ID_OFFSET),
       vars,

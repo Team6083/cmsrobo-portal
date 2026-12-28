@@ -84,6 +84,10 @@ The build writes these into `wrangler.jsonc` as the Worker's `vars`, for product
 
 In development these come from `.dev.vars` (not committed) and `wrangler.dev.jsonc`.
 
+### Logs
+
+The Worker's JSON log lines are kept in Workers Logs, for production and Previews: in the Cloudflare dashboard, open the Worker's **Observability** tab. To find one request, search for the `X-Request-ID` its response carried; a `500 internal_error` has a line with `msg` `internal_error` and the cause in `error`. `npx wrangler tail <worker name>` shows them live.
+
 ## Development
 
 `npm run dev` serves `config.local.json` at `/config.json`. Copy `config.example.json` to start. The file is not committed. For the content API, run `npm run dev:api` beside it ([content-api.md](content-api.md#development)).
