@@ -25,6 +25,7 @@ import { Link as RouterLink } from "react-router";
 import { useRuntimeConfig } from "../config";
 import { useHomeContent, useMe } from "../integrations/content";
 import { groupServices } from "../service-groups";
+import { serviceHref } from "../service-url";
 import { DEFAULT_ICON, localize, LucideIcon } from "../services";
 import { isForInputMethod } from "./keys";
 import { matches } from "./match";
@@ -52,6 +53,7 @@ function usePortalSections(query: string): { services: Item[]; sections: Section
   const text = (value: Parameters<typeof localize>[0]) => localize(value, i18n.language);
   const me = useMe().data;
   const content = useHomeContent("services");
+  const username = useAuth().user?.profile.preferred_username;
   const news = useHomeContent("news").data?.items ?? [];
 
   const pages = [
@@ -68,7 +70,7 @@ function usePortalSections(query: string): { services: Item[]; sections: Section
         title: text(service.name),
         detail: service.description && text(service.description),
         icon: service.icon ?? DEFAULT_ICON,
-        href: service.url,
+        href: serviceHref(service.url, username),
         beta: service.beta,
       })),
   );

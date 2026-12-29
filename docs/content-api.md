@@ -32,6 +32,12 @@ Admins (`ADMIN_ROLES`) see everything. Who may manage what: admins the services 
 
 Roles are written `<role>` (realm role) or `<client-id>:<role>`; groups by full path, `/members/mechanical`. Prefer groups: a realm role reaches the portal's token only once it is assigned to the portal client's dedicated scope ([keycloak.md](keycloak.md)), so a restricted item naming an unassigned role is seen by admins alone.
 
+## Passing on the username
+
+A service's `url` may have `{username}` in its query string, such as `https://service.example.com/login?email={username}@example.com`. The portal's page replaces it with the signed-in person's Keycloak username (`preferred_username`), URL-encoded, when it shows the link. For a visitor, or an account without a username, it leaves out every query parameter that has the placeholder: `https://service.example.com/login`. The API refuses it anywhere but the query string (`username_outside_query`), where it could change which page or site opens.
+
+It is only a hint for the service's sign-in page: anyone can change it, so the service must still authenticate the person. Restrict the service to a group or role when not everyone has an account there.
+
 ## Icons
 
 A service's `icon` is the name of a [Lucide icon](https://lucide.dev/icons), such as `book-open`; without one it shows `link`. The Manage page searches them by name and by Lucide's tags, and the API refuses a name that doesn't exist.

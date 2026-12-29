@@ -528,6 +528,21 @@ describe("managing services", () => {
     );
   });
 
+  it("takes {username} in a service's address only in the query string", async () => {
+    const service = (url: string) => ({ categories: [], services: [{ url, name: "AI" }] });
+    const refused = await put(service("https://ai.example.test/{username}"), '"1"');
+    expect(refused.status).toBe(400);
+    const body = (await refused.json()) as { error: { details: { fields: unknown[] } } };
+    expect(body.error.details.fields).toEqual([
+      expect.objectContaining({ field: "services[0].url", code: "username_outside_query" }),
+    ]);
+
+    const url = "https://ai.example.test/login?email={username}@example.test";
+    const saved = await put(service(url), '"1"');
+    expect(saved.status).toBe(200);
+    expect(((await saved.json()) as { services: { url: string }[] }).services[0].url).toBe(url);
+  });
+
   it("refuses bodies over 1 MiB with 413", async () => {
     const response = await put({ categories: [], services: [], padding: "x".repeat(1024 * 1024) }, '"1"');
     expect(response.status).toBe(413);

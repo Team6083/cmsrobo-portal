@@ -5,6 +5,8 @@
 
 import { z } from "zod";
 
+import { usernameOnlyInQuery } from "./service-url.ts";
+
 /** Who may see an item. */
 export const VISIBILITIES = ["public", "signed_in", "restricted"] as const;
 export type Visibility = (typeof VISIBILITIES)[number];
@@ -54,6 +56,16 @@ export function isWebUrl(value: string): boolean {
 const WebUrlSchema = text(2048)
   .refine(isWebUrl, custom("invalid", "Must be an http or https URL"))
   .meta({ format: "uri" });
+
+/** Not marked as a URI: the placeholder's braces aren't allowed in one. */
+const ServiceUrlSchema = text(2048)
+  .refine(isWebUrl, custom("invalid", "Must be an http or https URL"))
+  .refine(usernameOnlyInQuery, custom("username_outside_query", "{username} may only be in the query string"))
+  .meta({
+    description:
+      "An http or https URL. {username} in its query string stands for the signed-in person's username, which the " +
+      "page fills in; for a visitor it leaves out the parameters that have it.",
+  });
 
 /** A realm role, or `<client-id>:<role>` for a client role. */
 const RoleSchema = text(255).regex(/^[^\s:,]+(:[^\s:,]+)?$/, "A realm role, or <client-id>:<role>");
@@ -111,7 +123,7 @@ const IconSchema = text(64)
 
 export const ServiceSchema = z
   .strictObject({
-    url: WebUrlSchema,
+    url: ServiceUrlSchema,
     name: LocalizedTextSchema,
     description: LocalizedTextSchema.optional(),
     note: LocalizedTextSchema.optional().meta({ description: "Who may use it or how to get access." }),

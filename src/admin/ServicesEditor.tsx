@@ -705,7 +705,13 @@ function ServiceDrawer({
         </>
       }
     >
-      <TextField name={`services.${index}.url`} label={t("admin.services.url")} type="url" required />
+      <TextField
+        name={`services.${index}.url`}
+        label={t("admin.services.url")}
+        helper={t("admin.services.urlHelp")}
+        type="url"
+        required
+      />
       <LocalizedField name={`services.${index}.name`} label={t("admin.services.name")} required />
       <LocalizedField
         name={`services.${index}.description`}

@@ -786,7 +786,7 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 2048
-                format: uri
+                description: An http or https URL. {username} in its query string stands for the signed-in person's username, which the page fills in; for a visitor it leaves out the parameters that have it.
               name:
                 anyOf:
                   - type: string

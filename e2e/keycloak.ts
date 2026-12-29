@@ -51,6 +51,7 @@ export async function fakeKeycloak(page: Page, { ssoSession = false } = {}) {
       iat: now,
       exp: now + 300,
       name: "Ada Lovelace",
+      preferred_username: "ada",
       email: "ada@example.test",
     };
     return route.fulfill({

@@ -107,6 +107,23 @@ describe("Home", () => {
     expect(icons).toEqual(["book", "link"]);
   });
 
+  it("fills the username into an address that asks for it, and leaves it out for a visitor", async () => {
+    services = [{ url: "https://ai.example.org/login?sso=true&email={username}@example.org", name: "AI", beta: false }];
+    const first = renderHome();
+    expect(await screen.findByRole("link", { name: "Open AI" })).toHaveAttribute(
+      "href",
+      "https://ai.example.org/login?sso=true&email=ada@example.org",
+    );
+    first.unmount();
+
+    profile = undefined;
+    renderHome();
+    expect(await screen.findByRole("link", { name: "Open AI" })).toHaveAttribute(
+      "href",
+      "https://ai.example.org/login?sso=true",
+    );
+  });
+
   it("shows the services' text in the current language", async () => {
     await i18n.changeLanguage("zh-TW");
     renderHome();

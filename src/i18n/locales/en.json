@@ -150,6 +150,7 @@
       "none": "No services yet.",
       "untitled": "New service",
       "url": "Address",
+      "urlHelp": "To pass on who is signed in, put {username} in the query string, e.g. ?email={username}@example.com.",
       "name": "Name",
       "serviceDescription": "What it is for",
       "note": "Who may use it, or how to get access",
@@ -198,6 +199,7 @@
       "noAccess": "Only news editors and admins can manage the news. If you should have access, ask the IT team."
     },
     "fieldErrors": {
+      "username_outside_query": "{username} can only go after the ? in the address.",
       "required": "Required.",
       "invalid": "Not valid.",
       "too_long": "Too long.",
