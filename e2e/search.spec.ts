@@ -93,6 +93,9 @@ test("scrolls to what the arrows reach, on a phone too", async ({ page }) => {
   await expect(box(page)).toBeFocused();
   await page.keyboard.type("tool");
   const last = page.getByRole("option", { name: "Tool 39" });
+  // An option that isn't there yet is not in the viewport either, and the
+  // arrows do nothing until the services have loaded.
+  await expect(last).toBeAttached();
   await expect(last).not.toBeInViewport();
   for (let i = 0; i < 39; i++) await page.keyboard.press("ArrowDown");
   await expect(last).toHaveAttribute("aria-selected", "true");
