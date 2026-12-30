@@ -22,6 +22,7 @@ import { useAuth } from "react-oidc-context";
 import { LuExternalLink, LuLayoutGrid, LuSearch, LuSearchX } from "react-icons/lu";
 import { Link as RouterLink } from "react-router";
 
+import { useUsername } from "../auth";
 import { useRuntimeConfig } from "../config";
 import { useHomeContent, useMe } from "../integrations/content";
 import { groupServices } from "../service-groups";
@@ -53,7 +54,7 @@ function usePortalSections(query: string): { services: Item[]; sections: Section
   const text = (value: Parameters<typeof localize>[0]) => localize(value, i18n.language);
   const me = useMe().data;
   const content = useHomeContent("services");
-  const username = useAuth().user?.profile.preferred_username;
+  const username = useUsername();
   const news = useHomeContent("news").data?.items ?? [];
 
   const pages = [

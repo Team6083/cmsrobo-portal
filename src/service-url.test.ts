@@ -20,6 +20,16 @@ describe("serviceHref", () => {
     expect(serviceHref(URL_WITH_USERNAME, undefined)).toBe("https://ai.example.test/login?sso=true");
     expect(serviceHref("https://ai.example.test/?u={username}#top", undefined)).toBe("https://ai.example.test/#top");
   });
+
+  it.each(["ada", undefined])("leaves the placeholder alone outside the query (username: %s)", (username) => {
+    for (const url of ["https://x.example.test/{username}", "https://x.example.test/?a=1#{username}"]) {
+      expect(serviceHref(url, username)).toBe(url);
+    }
+    const target = new URL(serviceHref("https://x.example.test/{username}?u={username}#{username}", username));
+    expect(target.pathname).toBe("/%7Busername%7D");
+    expect(target.search).toBe(username ? "?u=ada" : "");
+    expect(target.hash).toBe("#{username}");
+  });
 });
 
 describe("usernameOnlyInQuery", () => {

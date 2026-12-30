@@ -108,6 +108,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * The signed-in person's Keycloak username, for a service's address
+ * (serviceHref). Undefined once the session has expired: `user` may still be
+ * there then, but the links should be a visitor's.
+ */
+export function useUsername(): string | undefined {
+  const { isAuthenticated, user } = useAuth();
+  return isAuthenticated ? user?.profile.preferred_username : undefined;
+}
+
 /** Starts sign-in and comes back to the current page afterwards. */
 export function useSignIn() {
   const auth = useAuth();

@@ -23,16 +23,19 @@ export function usernameOnlyInQuery(url: string): boolean {
 
 /**
  * The address to open: with the username filled in, or, when there is none
- * (signed out), without the query parameters that need it.
+ * (signed out), without the query parameters that need it. Only the query is
+ * touched: an address saved before the API refused the placeholder elsewhere
+ * keeps opening the same page.
  */
 export function serviceHref(url: string, username: string | undefined): string {
   if (!url.includes(USERNAME_PLACEHOLDER)) return url;
-  if (username) return url.replaceAll(USERNAME_PLACEHOLDER, encodeURIComponent(username));
   const target = new URL(url);
-  target.search = target.search
-    .slice(1)
-    .split("&")
-    .filter((parameter) => !parameter.includes(USERNAME_PLACEHOLDER))
-    .join("&");
+  if (!target.search.includes(USERNAME_PLACEHOLDER)) return url;
+  const parameters = target.search.slice(1).split("&");
+  target.search = (
+    username
+      ? parameters.map((parameter) => parameter.replaceAll(USERNAME_PLACEHOLDER, encodeURIComponent(username)))
+      : parameters.filter((parameter) => !parameter.includes(USERNAME_PLACEHOLDER))
+  ).join("&");
   return target.href;
 }

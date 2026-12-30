@@ -22,6 +22,7 @@ import { useAuth } from "react-oidc-context";
 import { useTranslation } from "react-i18next";
 import { LuCalendar, LuExternalLink, LuLayoutGrid, LuMegaphone } from "react-icons/lu";
 
+import { useUsername } from "../auth";
 import { useRuntimeConfig } from "../config";
 import type { PublicNews } from "../content-schema";
 import { useHomeContent } from "../integrations/content";
@@ -143,7 +144,7 @@ function ServicesLoading() {
 export default function Home() {
   const { t, i18n } = useTranslation();
   const content = useHomeContent("services");
-  const username = useAuth().user?.profile.preferred_username;
+  const username = useUsername();
   const services = content.data?.services ?? [];
   const groups = groupServices(services, content.data?.categories ?? []);
   const text = (value: Parameters<typeof localize>[0]) => localize(value, i18n.language);
