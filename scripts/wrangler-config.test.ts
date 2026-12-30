@@ -31,6 +31,11 @@ describe("wrangler.example.toml", () => {
     expect(setting("compatibility_date")).toBe(COMPATIBILITY_DATE);
     expect(setting("main")).toBe(built.main);
     expect(example).toContain(`run_worker_first = ${JSON.stringify(built.assets.run_worker_first)}`);
+    const logs = "enabled = true\nlogs = { enabled = true, invocation_logs = false }";
+    expect(example).toContain(`[observability]\n${logs}`);
+    expect(example).toContain(`[previews.observability]\n${logs}`);
+    expect(built.observability).toEqual({ enabled: true, logs: { enabled: true, invocation_logs: false } });
+    expect(built.previews.observability).toEqual(built.observability);
     expect(exampleLimits("ratelimits")).toEqual(built.ratelimits);
     expect(exampleLimits("previews.ratelimits")).toEqual(built.previews.ratelimits);
   });
