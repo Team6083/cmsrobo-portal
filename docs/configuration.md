@@ -13,9 +13,9 @@ The build contains no environment-specific values. At start-up the app fetches `
 | `oidc.scope` | yes | Scopes to request, space-separated. |
 | `orgName` | no | The organization's display name, shown in the header, footer and page title. |
 | `widgets` | no | Boxes above the services, for signed-in users, each showing what waits for the user in one team system. Default: none. |
-| `widgets[].type` | yes | Which system's API: `procurement-hub`. |
+| `widgets[].type` | yes | Which system's API: `procurement-hub` or `work-orders`. |
 | `widgets[].api` | yes | The name in `apis` of that system's API. |
-| `widgets[].url` | yes | The system's web app, which the widget links into; `http` or `https` only. For `procurement-hub`, that is [SupplyHub](https://github.com/Team6083/SupplyHub). |
+| `widgets[].url` | yes | The system's web app, which the widget links into; `http` or `https` only. For `procurement-hub`, that is [SupplyHub](https://github.com/Team6083/SupplyHub); for `work-orders`, [botyard](https://github.com/Team6083/botyard). |
 | `search` | no | The team systems the portal's search asks, for signed-in users, in the order their results show. Default: none; the search then covers the portal's own services, pages and news. |
 | `search[].type` | yes | Which system's API: `partbook`, `procurement-hub`, `scrollback` or `wikijs`. |
 | `search[].api` | yes, except for `wikijs` | The name in `apis` of that system's API. Leave it out for `wikijs`, which goes through the portal's own API. |
@@ -31,6 +31,16 @@ A widget calls its API from the browser with the signed-in user's access token, 
 | `type` | Calls | Shows |
 | --- | --- | --- |
 | `procurement-hub` | `GET /api/v1/me/tasks` | Drafts, proposals, reviews and returned items; for purchasers and receivers also items to purchase, draft orders, delivery problems, lines to close and deliveries to match. Links open the matching SupplyHub pages. procurement-hub's `CORS_ALLOWED_ORIGINS` must include the portal's origin. |
+| `work-orders` | `GET /api/v1/workshops`, `GET /api/v1/work-order-groups`; for inspectors also `GET /api/v1/work-orders` | Work assigned to the user and their own work orders that were returned; for production managers also work orders awaiting acceptance and accepted ones nobody is assigned to; for inspectors those with parts to inspect. Each with how many are overdue. Links open the matching view of botyard's work order page. work-orders' `CORS_ALLOWED_ORIGINS` must include the portal's origin. |
+
+To show work orders, add the API to `apis` and the widget to `widgets`; without them the portal never calls work-orders:
+
+```json
+"apis": { "workOrders": { "baseUrl": "https://<work-orders host>" } },
+"widgets": [{ "type": "work-orders", "api": "workOrders", "url": "https://<botyard host>/" }]
+```
+
+The API can't filter by parts awaiting inspection, so the widget looks through the 100 most urgent work orders in progress; with more than that in progress, the number to inspect ends in `+`, and the row is missing if none of the 100 has parts to inspect.
 
 ### Search
 
@@ -52,6 +62,8 @@ The search opens on every page from the header, with `/` or with Ctrl+K (⌘K on
 5. Add `{ "type": "wikijs", "url": "https://<wiki>/" }` to `search` in `APP_CONFIG`, and deploy.
 
 A Preview needs the two variables among the Preview build variables and a secret of its own (`npx wrangler preview secret put WIKI_API_KEY`); without them its wiki section says it couldn't load.
+
+work-orders is not in the search: its API has filters but no text search over work orders.
 
 To add a system, write its adapter in `src/integrations/`, add its type to `SEARCH_SOURCE_TYPES` in `src/config-schema.ts`, and list what it finds in `src/search/sources.ts`.
 

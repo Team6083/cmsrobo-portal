@@ -8,6 +8,9 @@
     },
     "scrollback": {
       "baseUrl": "https://scrollback-api.example.test"
+    },
+    "workOrders": {
+      "baseUrl": "https://work-orders-api.example.test"
     }
   },
   "oidc": {
@@ -21,6 +24,11 @@
       "type": "procurement-hub",
       "api": "procurement",
       "url": "https://procure.example.test/"
+    },
+    {
+      "type": "work-orders",
+      "api": "workOrders",
+      "url": "https://botyard.example.test/"
     }
   ],
   "search": [

@@ -44,7 +44,10 @@ describe("configIssues", () => {
     expect(
       configIssues({
         ...valid,
-        widgets: [{ type: "procurement-hub", api: "orders", url: "https://orders.example.org/" }],
+        widgets: [
+          { type: "procurement-hub", api: "orders", url: "https://orders.example.org/" },
+          { type: "work-orders", api: "orders", url: "https://orders.example.org/" },
+        ],
       }),
     ).toEqual([]);
   });

@@ -2,27 +2,35 @@ import { SimpleGrid, Stack } from "@chakra-ui/react";
 import { isMissingRole, TitleBar } from "@team6083/ui";
 import { useQueries, type UseQueryResult } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { LuClipboardList, LuShoppingCart } from "react-icons/lu";
 import { useAuth } from "react-oidc-context";
 
 import { useRuntimeConfig, type AppConfig, type WidgetConfig, type WidgetType } from "../config";
 import { useTokenSource, type TokenSource } from "../integrations/api";
-import { fetchTaskRows, type TaskRow } from "../integrations/procurement-hub";
-import { ProcurementHubWidget } from "./ProcurementHubWidget";
+import { fetchTaskRows } from "../integrations/procurement-hub";
+import { fetchWorkRows } from "../integrations/work-orders";
+import { TaskWidget } from "./TaskWidget";
+import type { WidgetRow } from "./types";
 
 type Context = { baseUrl: string; tokens: TokenSource };
 
-/** How each kind of widget loads its data, whether it has anything to show, and how it shows it. */
-type WidgetDefinition<T> = {
-  fetch: (ctx: Context, signal: AbortSignal) => Promise<T>;
-  hasContent: (data: T) => boolean;
-  Component: (props: { widget: WidgetConfig; query: UseQueryResult<T> }) => React.ReactNode;
+/** How each kind of widget loads the work it shows, its icon, and where its texts are in the locales. */
+type WidgetDefinition = {
+  fetch: (ctx: Context, signal: AbortSignal) => Promise<WidgetRow[]>;
+  icon: React.ReactNode;
+  texts: string;
 };
 
-const WIDGETS: { [K in WidgetType]: WidgetDefinition<TaskRow[]> } = {
+const WIDGETS: Record<WidgetType, WidgetDefinition> = {
   "procurement-hub": {
     fetch: ({ baseUrl, tokens }, signal) => fetchTaskRows(baseUrl, tokens, signal),
-    hasContent: (rows) => rows.length > 0,
-    Component: ProcurementHubWidget,
+    icon: <LuShoppingCart />,
+    texts: "widgets.procurementHub",
+  },
+  "work-orders": {
+    fetch: ({ baseUrl, tokens }, signal) => fetchWorkRows(baseUrl, tokens, signal),
+    icon: <LuClipboardList />,
+    texts: "widgets.workOrders",
   },
 };
 
@@ -31,9 +39,9 @@ const WIDGETS: { [K in WidgetType]: WidgetDefinition<TaskRow[]> } = {
  * should know about. Loading, nothing waiting and no access to the system
  * (missing_role) show nothing.
  */
-function isShown(widget: WidgetConfig, query: UseQueryResult<unknown>): boolean {
+function isShown(query: UseQueryResult<WidgetRow[]>): boolean {
   if (query.isError) return !isMissingRole(query.error);
-  if (query.isSuccess) return WIDGETS[widget.type].hasContent(query.data as TaskRow[]);
+  if (query.isSuccess) return query.data.length > 0;
   return false;
 }
 
@@ -50,7 +58,7 @@ export function Widgets() {
   if (!sub) return null;
   const shown = widgets
     .map((widget, i) => ({ widget, query: queries[i] }))
-    .filter(({ widget, query }) => isShown(widget, query));
+    .filter(({ query }) => isShown(query));
   if (shown.length === 0) return null;
 
   return (
@@ -58,8 +66,10 @@ export function Widgets() {
       <TitleBar level={2} title={t("widgets.title")} />
       <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap="4">
         {shown.map(({ widget, query }) => {
-          const { Component } = WIDGETS[widget.type];
-          return <Component key={`${widget.type}:${widget.api}`} widget={widget} query={query} />;
+          const { icon, texts } = WIDGETS[widget.type];
+          return (
+            <TaskWidget key={`${widget.type}:${widget.api}`} widget={widget} icon={icon} texts={texts} query={query} />
+          );
         })}
       </SimpleGrid>
     </Stack>
