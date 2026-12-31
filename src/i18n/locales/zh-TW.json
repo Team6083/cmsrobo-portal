@@ -150,6 +150,7 @@
       "none": "還沒有服務。",
       "untitled": "新服務",
       "url": "網址",
+      "urlHelp": "要帶入登入者的使用者名稱，可以在 ? 後面的參數寫 {username}，例如 ?email={username}@example.com。",
       "name": "名稱",
       "serviceDescription": "用途",
       "note": "誰可以用，或怎麼取得權限",
@@ -198,6 +199,7 @@
       "noAccess": "只有公告編輯和管理員可以管理公告。如果你應該要有權限，請聯絡資訊組。"
     },
     "fieldErrors": {
+      "username_outside_query": "{username} 只能放在網址的 ? 後面。",
       "required": "必填。",
       "invalid": "格式不正確。",
       "too_long": "太長了。",

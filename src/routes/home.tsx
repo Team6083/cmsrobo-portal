@@ -22,11 +22,13 @@ import { useAuth } from "react-oidc-context";
 import { useTranslation } from "react-i18next";
 import { LuCalendar, LuExternalLink, LuLayoutGrid, LuMegaphone } from "react-icons/lu";
 
+import { useUsername } from "../auth";
 import { useRuntimeConfig } from "../config";
 import type { PublicNews } from "../content-schema";
 import { useHomeContent } from "../integrations/content";
 import { groupServices } from "../service-groups";
 import { SearchBoxButton } from "../search/PortalSearch";
+import { serviceHref } from "../service-url";
 import { DEFAULT_ICON, localize, LucideIcon } from "../services";
 import { Widgets } from "../widgets/Widgets";
 
@@ -142,6 +144,7 @@ function ServicesLoading() {
 export default function Home() {
   const { t, i18n } = useTranslation();
   const content = useHomeContent("services");
+  const username = useUsername();
   const services = content.data?.services ?? [];
   const groups = groupServices(services, content.data?.categories ?? []);
   const text = (value: Parameters<typeof localize>[0]) => localize(value, i18n.language);
@@ -207,7 +210,7 @@ export default function Home() {
                           <LucideIcon name={service.icon ?? DEFAULT_ICON} boxSize="6" color="colorPalette.fg" />
                           <Card.Title as={groups.length > 1 ? "h4" : "h3"} flex="1">
                             <LinkOverlay
-                              href={service.url}
+                              href={serviceHref(service.url, username)}
                               target="_blank"
                               rel="noreferrer"
                               aria-label={t("home.open", { name })}

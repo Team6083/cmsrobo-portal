@@ -29,6 +29,33 @@ test("opens over any page and launches a service from the keyboard", async ({ pa
   await expect(box(page)).toBeHidden();
 });
 
+test("opens a service with the signed-in person's username in its address", async ({ page }) => {
+  await fakeKeycloak(page);
+  await page.route("**/api/v1/services?*", (route) =>
+    route.fulfill({
+      json: {
+        categories: [],
+        services: [{ url: "https://ai.example.test/login?email={username}@example.test", name: "AI", beta: false }],
+      },
+    }),
+  );
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Open AI" })).toHaveAttribute("href", "https://ai.example.test/login");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const href = "https://ai.example.test/login?email=ada@example.test";
+  await expect(page.getByRole("link", { name: "Open AI" })).toHaveAttribute("href", href);
+
+  await page.context().route("https://ai.example.test/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "AI" }),
+  );
+  await page.keyboard.press("/");
+  await page.keyboard.type("ai");
+  await expect(page.getByRole("option", { name: "AI" })).toHaveAttribute("aria-selected", "true");
+  const popup = page.waitForEvent("popup");
+  await page.keyboard.press("Enter");
+  await expect(await popup).toHaveURL(href);
+});
+
 test("moves over the grid with the arrows; Escape and a click beside it close", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("banner").getByRole("button", { name: "Search the portal" }).click();
@@ -66,6 +93,9 @@ test("scrolls to what the arrows reach, on a phone too", async ({ page }) => {
   await expect(box(page)).toBeFocused();
   await page.keyboard.type("tool");
   const last = page.getByRole("option", { name: "Tool 39" });
+  // An option that isn't there yet is not in the viewport either, and the
+  // arrows do nothing until the services have loaded.
+  await expect(last).toBeAttached();
   await expect(last).not.toBeInViewport();
   for (let i = 0; i < 39; i++) await page.keyboard.press("ArrowDown");
   await expect(last).toHaveAttribute("aria-selected", "true");

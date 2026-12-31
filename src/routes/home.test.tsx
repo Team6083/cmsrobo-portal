@@ -12,8 +12,10 @@ let config: AppConfig;
 vi.mock("../config", () => ({ useRuntimeConfig: () => config }));
 
 let profile: Record<string, string> | undefined;
+let expired: boolean;
 vi.mock("react-oidc-context", () => ({
   useAuth: () => ({
+    isAuthenticated: !!profile && !expired,
     user: profile ? { profile, access_token: "token-for-" + profile.sub } : null,
     signinSilent: async () => null,
   }),
@@ -48,6 +50,7 @@ beforeEach(async () => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   failing = false;
+  expired = false;
   fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);
   profile = { sub: "1", given_name: "Ada", family_name: "Lovelace", preferred_username: "ada" };
@@ -105,6 +108,33 @@ describe("Home", () => {
     // Its own icon, and the default for one without.
     const icons = [...document.querySelectorAll("[data-icon]")].map((icon) => icon.getAttribute("data-icon"));
     expect(icons).toEqual(["book", "link"]);
+  });
+
+  it("fills the username into an address that asks for it, and leaves it out for a visitor", async () => {
+    services = [{ url: "https://ai.example.org/login?sso=true&email={username}@example.org", name: "AI", beta: false }];
+    const first = renderHome();
+    expect(await screen.findByRole("link", { name: "Open AI" })).toHaveAttribute(
+      "href",
+      "https://ai.example.org/login?sso=true&email=ada@example.org",
+    );
+    first.unmount();
+
+    profile = undefined;
+    renderHome();
+    expect(await screen.findByRole("link", { name: "Open AI" })).toHaveAttribute(
+      "href",
+      "https://ai.example.org/login?sso=true",
+    );
+  });
+
+  it("leaves the username out once the session has expired", async () => {
+    services = [{ url: "https://ai.example.org/login?sso=true&email={username}@example.org", name: "AI", beta: false }];
+    expired = true;
+    renderHome();
+    expect(await screen.findByRole("link", { name: "Open AI" })).toHaveAttribute(
+      "href",
+      "https://ai.example.org/login?sso=true",
+    );
   });
 
   it("shows the services' text in the current language", async () => {
