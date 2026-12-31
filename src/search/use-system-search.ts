@@ -46,7 +46,13 @@ export function useSystemSearch(typed: string): { sections: SystemSection[]; sea
       // Scoped by user, so another account never sees these results.
       queryKey: ["search", source.type, source.api, source.url, kind.label, sub, settled],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
-        kind.search({ baseUrl: apis[source.api].baseUrl, appUrl: source.url, tokens, query: settled, signal }),
+        kind.search({
+          baseUrl: source.api === undefined ? window.location.origin : apis[source.api].baseUrl,
+          appUrl: source.url,
+          tokens,
+          query: settled,
+          signal,
+        }),
       enabled: current,
       // Say so at once: typing on is the retry.
       retry: false,

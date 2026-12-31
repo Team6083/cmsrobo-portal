@@ -35,6 +35,7 @@ export const RATE_LIMITS = [
   { name: "PORTAL_RL_NEWS_OTHER", id: 2004, limit: 10 },
   { name: "PORTAL_RL_WRITE", id: 2005, limit: 10 },
   { name: "PORTAL_RL_BAD_TOKEN", id: 2006, limit: 10 },
+  { name: "PORTAL_RL_SEARCH", id: 2007, limit: 60 },
 ];
 const PREVIEW_ID_OFFSET = 100;
 

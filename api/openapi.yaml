@@ -89,6 +89,41 @@ paths:
                 $ref: "#/components/schemas/Me"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+  /search/wiki:
+    get:
+      summary: The team wiki's pages that match, best first
+      description: "At most five, with how many match in all. For signed-in callers who pass ALLOWED_ROLES. Everyone gets the same pages: those the Worker's own wiki key (WIKI_API_KEY) may read. 503 wiki_not_configured until WIKI_URL, WIKI_SITE_ID and WIKI_API_KEY are all set."
+      security: *a4
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: What to look for; spaces around it are dropped.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "200":
+          description: "The pages. Cache-Control: private, no-store."
+          headers:
+            X-App-Version: *a1
+            X-App-Commit: *a2
+            X-Request-ID: *a3
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WikiSearchResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /admin/services:
     get:
       summary: Every category and service, with who may see it
@@ -363,7 +398,7 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     Forbidden:
-      description: "forbidden: the caller is not an admin (ADMIN_ROLES)."
+      description: "forbidden: the caller lacks the role this needs (ADMIN_ROLES; for GET /search/wiki, ALLOWED_ROLES)."
       headers: *a7
       content:
         application/json:
@@ -405,7 +440,7 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     ServiceUnavailable:
-      description: "upstream_unavailable: no key from the identity provider to check the token with."
+      description: "upstream_unavailable: no key from the identity provider to check the token with, or the wiki can't be searched. wiki_not_configured: see GET /search/wiki."
       headers: *a7
       content:
         application/json:
@@ -578,6 +613,39 @@ components:
         - isAdmin
         - canEditNews
         - allowed
+      additionalProperties: false
+    WikiSearchResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              locale:
+                type: string
+              path:
+                type: string
+              title:
+                type: string
+              description:
+                type: string
+            required:
+              - id
+              - locale
+              - path
+              - title
+              - description
+            additionalProperties: false
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - items
+        - total
       additionalProperties: false
     AdminServices:
       type: object

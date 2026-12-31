@@ -21,6 +21,7 @@ import {
   NewsPatchSchema,
   NewsResponseSchema,
   ServicesResponseSchema,
+  WikiSearchResponseSchema,
 } from "../src/content-schema.ts";
 import { ServicesDocumentSchema } from "../src/services-document.ts";
 
@@ -41,6 +42,7 @@ const components = {
   ServicesResponse: schema(ServicesResponseSchema, "output"),
   NewsResponse: schema(NewsResponseSchema, "output"),
   Me: schema(MeSchema, "output"),
+  WikiSearchResponse: schema(WikiSearchResponseSchema, "output"),
   AdminServices: schema(AdminServicesSchema, "output"),
   ServicesDocument: schema(ServicesDocumentSchema, "input"),
   AdminNews: schema(AdminNewsSchema, "output"),
@@ -71,13 +73,13 @@ const error = (description: string) => ({ $ref: `#/components/responses/${descri
 const ERRORS: Record<string, string> = {
   BadRequest: "invalid_request: details.fields lists each problem as {field, code, message}. reload_required: see PUT /admin/services.",
   Unauthenticated: "unauthenticated: the access token is missing, invalid or expired.",
-  Forbidden: "forbidden: the caller is not an admin (ADMIN_ROLES).",
+  Forbidden: "forbidden: the caller lacks the role this needs (ADMIN_ROLES; for GET /search/wiki, ALLOWED_ROLES).",
   NotFound: "not_found",
   PreconditionFailed: "version_conflict: If-Match names a weak or stale ETag; ETag gives the current one.",
   PayloadTooLarge: "payload_too_large: the body is over 1 MiB.",
   PreconditionRequired: "if_match_required: send If-Match with the ETag you read (* does not count).",
   TooManyRequests: "rate_limited: try again after Retry-After seconds.",
-  ServiceUnavailable: "upstream_unavailable: no key from the identity provider to check the token with.",
+  ServiceUnavailable: "upstream_unavailable: no key from the identity provider to check the token with, or the wiki can't be searched. wiki_not_configured: see GET /search/wiki.",
 };
 
 const IF_MATCH = {
@@ -148,6 +150,31 @@ const document = {
         summary: "Who the caller is, as this API sees them",
         security: ADMIN,
         responses: { 200: ok("The caller", "Me"), 401: error("Unauthenticated") },
+      },
+    },
+    "/search/wiki": {
+      get: {
+        summary: "The team wiki's pages that match, best first",
+        description:
+          "At most five, with how many match in all. For signed-in callers who pass ALLOWED_ROLES. Everyone gets the same pages: those the Worker's own wiki key (WIKI_API_KEY) may read. 503 wiki_not_configured until WIKI_URL, WIKI_SITE_ID and WIKI_API_KEY are all set.",
+        security: ADMIN,
+        parameters: [
+          {
+            name: "q",
+            in: "query",
+            required: true,
+            description: "What to look for; spaces around it are dropped.",
+            schema: { type: "string", minLength: 1, maxLength: 200 },
+          },
+        ],
+        responses: {
+          200: ok("The pages. Cache-Control: private, no-store.", "WikiSearchResponse"),
+          400: error("BadRequest"),
+          401: error("Unauthenticated"),
+          403: error("Forbidden"),
+          429: error("TooManyRequests"),
+          503: error("ServiceUnavailable"),
+        },
       },
     },
     "/admin/services": {

@@ -75,9 +75,18 @@ describe("search sources", () => {
     expect(configIssues({ ...valid, search: [source, { ...source, name: "Alpha" }] })).toEqual([]);
   });
 
+  it("lets only what the portal's own API searches leave out api", () => {
+    const url = "https://wiki.example.org/";
+    expect(configIssues({ ...valid, search: [{ type: "wikijs", url }] })).toEqual([]);
+    expect(configIssues({ ...valid, search: [{ type: "wikijs", api: "x", url }, { type: "partbook", url }] })).toEqual([
+      "search[0].api must be the name of one of the apis",
+      "search[1].api must be the name of one of the apis",
+    ]);
+  });
+
   it("names each problem", () => {
     expect(configIssues({ ...valid, search: [{ type: "wiki", api: "x", url: "/", name: "" }] })).toEqual([
-      "search[0].type must be one of partbook, procurement-hub, scrollback",
+      "search[0].type must be one of partbook, procurement-hub, scrollback, wikijs",
       "search[0].api must be the name of one of the apis",
       "search[0].url must be an http or https URL",
       "search[0].name must be a non-empty string when set",

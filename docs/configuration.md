@@ -17,8 +17,8 @@ The build contains no environment-specific values. At start-up the app fetches `
 | `widgets[].api` | yes | The name in `apis` of that system's API. |
 | `widgets[].url` | yes | The system's web app, which the widget links into; `http` or `https` only. For `procurement-hub`, that is [SupplyHub](https://github.com/Team6083/SupplyHub). |
 | `search` | no | The team systems the portal's search asks, for signed-in users, in the order their results show. Default: none; the search then covers the portal's own services, pages and news. |
-| `search[].type` | yes | Which system's API: `partbook`, `procurement-hub` or `scrollback`. |
-| `search[].api` | yes | The name in `apis` of that system's API. |
+| `search[].type` | yes | Which system's API: `partbook`, `procurement-hub`, `scrollback` or `wikijs`. |
+| `search[].api` | yes, except for `wikijs` | The name in `apis` of that system's API. Leave it out for `wikijs`, which goes through the portal's own API. |
 | `search[].url` | yes | The system's web app, which the results link into; `http` or `https` only. |
 | `search[].name` | no | Shown beside the heading, to tell two sources of one type apart, e.g. a Slack workspace's name. |
 
@@ -41,6 +41,17 @@ The search opens on every page from the header, with `/` or with Ctrl+K (⌘K on
 | `partbook` | `GET /api/v1/parts`, `GET /api/v1/companies` | Parts by name, manufacturer part number or supplier SKU; companies by name or alias | SupplyHub |
 | `procurement-hub` | `GET /api/v1/batches`, `GET /api/v1/vendor-orders` | Batches by title; vendor orders by `VO-` number or the vendor's order number | SupplyHub |
 | `scrollback` | `GET /api/v1/search` | Archived Slack messages, one source per workspace | The workspace's page in Scrollback, `https://<scrollback host>/w/<key>/` |
+| `wikijs` | The portal's own `GET /api/v1/search/wiki` | The team wiki's pages, by their text | The wiki (Wiki.js 3) |
+
+`wikijs` is the exception to calling each system directly: Wiki.js accepts only keys it issued, not Keycloak's tokens, so the portal's Worker searches it with one key. Everyone who passes `ALLOWED_ROLES` therefore finds the same pages, whatever they may read in the wiki itself. To set it up:
+
+1. In the wiki, make a group that may only read pages, and only those every portal member may know of: their titles and descriptions show in the search. Give it no other permission.
+2. Issue a system API key for that group alone, and note when it expires: after that the search says it couldn't load the wiki.
+3. Set the build variables `WIKI_URL` and `WIKI_SITE_ID` (the `id` in `<wiki>/_api/sites/current`).
+4. Set the key as a secret of the Worker, not a build variable: `npx wrangler secret put WIKI_API_KEY --name <Worker's name>`. Deploys keep it.
+5. Add `{ "type": "wikijs", "url": "https://<wiki>/" }` to `search` in `APP_CONFIG`, and deploy.
+
+A Preview needs the two variables among the Preview build variables and a secret of its own (`npx wrangler preview secret put WIKI_API_KEY`); without them its wiki section says it couldn't load.
 
 To add a system, write its adapter in `src/integrations/`, add its type to `SEARCH_SOURCE_TYPES` in `src/config-schema.ts`, and list what it finds in `src/search/sources.ts`.
 
@@ -64,7 +75,7 @@ The origins of every `apis.<name>.baseUrl` and of `oidc.authority` are added to 
 | `VITE_BASE_PATH` | no | Base path, only when the app is served under a sub-path. Default `/`. |
 | `D1_DATABASE_ID` | on Workers Builds | The D1 database's id: production's in the production build variables, the Previews' in the Preview build variables. Never production's for Previews, or a branch writes to production data: `npm run deploy:preview` refuses a D1 that production is bound to. |
 | `D1_DATABASE_NAME` | no | Its name, for `wrangler d1` commands. Default `cmsrobo-portal`. |
-| `OIDC_AUDIENCE`, `ADMIN_ROLES`, `NEWS_ROLES`, `ALLOWED_ROLES`, `OIDC_CLOCK_SKEW`, `OIDC_GROUPS_CLAIM`, `LOG_LEVEL` | see below | Copied into the Worker's settings. |
+| `OIDC_AUDIENCE`, `ADMIN_ROLES`, `NEWS_ROLES`, `ALLOWED_ROLES`, `OIDC_CLOCK_SKEW`, `OIDC_GROUPS_CLAIM`, `LOG_LEVEL`, `WIKI_URL`, `WIKI_SITE_ID` | see below | Copied into the Worker's settings. |
 
 ### Worker settings
 
@@ -80,6 +91,9 @@ The build writes these into `wrangler.jsonc` as the Worker's `vars`, for product
 | `OIDC_CLOCK_SKEW` | no | Clock skew allowed on token times, e.g. `60s`. Default `60s`. |
 | `OIDC_GROUPS_CLAIM` | no | The token claim with the groups. Default `groups`. |
 | `LOG_LEVEL` | no | `debug`, `info`, `warn` or `error`. Default `info`. |
+| `WIKI_URL` | for `wikijs` | The wiki's address, e.g. `https://wiki.example.org`. |
+| `WIKI_SITE_ID` | for `wikijs` | The wiki site's UUID. |
+| `WIKI_API_KEY` | for `wikijs` | A Wiki.js system API key ([Search](#search)). A secret set on the Worker itself; the build never reads or writes it. Without any of these three only the wiki search fails. |
 | `APP_VERSION`, `APP_COMMIT` | yes | Set by the build, sent in `X-App-Version` and `X-App-Commit`. |
 
 In development these come from `.dev.vars` (not committed) and `wrangler.dev.jsonc`.

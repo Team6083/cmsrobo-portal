@@ -6,11 +6,12 @@ import type { SearchSourceType } from "../config";
 import { searchCompanies, searchParts } from "../integrations/partbook";
 import { searchBatches, searchVendorOrders } from "../integrations/procurement-hub";
 import { searchMessages } from "../integrations/scrollback";
+import { searchWikiPages } from "../integrations/wikijs";
 import type { SearchPage, SearchRequest } from "./types";
 
 export type SearchKind = {
   /** Its heading, under search.kinds in the locales. */
-  label: "parts" | "companies" | "batches" | "vendorOrders" | "messages";
+  label: "parts" | "companies" | "batches" | "vendorOrders" | "messages" | "wikiPages";
   /** A Lucide icon. */
   icon: string;
   search: (request: SearchRequest) => Promise<SearchPage>;
@@ -26,4 +27,5 @@ export const SEARCH_KINDS: Record<SearchSourceType, SearchKind[]> = {
     { label: "vendorOrders", icon: "receipt-text", search: searchVendorOrders },
   ],
   scrollback: [{ label: "messages", icon: "message-square", search: searchMessages }],
+  wikijs: [{ label: "wikiPages", icon: "book-open", search: searchWikiPages }],
 };

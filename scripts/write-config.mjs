@@ -208,7 +208,7 @@ function readWorkerSettings() {
     const list = roles(name);
     if (list) vars[name] = list;
   }
-  for (const name of ["OIDC_CLOCK_SKEW", "OIDC_GROUPS_CLAIM", "LOG_LEVEL"]) {
+  for (const name of ["OIDC_CLOCK_SKEW", "OIDC_GROUPS_CLAIM", "LOG_LEVEL", "WIKI_URL", "WIKI_SITE_ID"]) {
     if (value(name)) vars[name] = value(name);
   }
   if (issues.length > 0) fail(issues, "the Worker's build variables are invalid");

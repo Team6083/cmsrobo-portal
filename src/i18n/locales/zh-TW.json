@@ -32,7 +32,8 @@
       "companies": "公司",
       "batches": "採購申請",
       "vendorOrders": "廠商訂單",
-      "messages": "Slack 訊息"
+      "messages": "Slack 訊息",
+      "wikiPages": "Wiki 頁面"
     },
     "more": "查看全部結果",
     "searching": "正在搜尋其他系統…",
