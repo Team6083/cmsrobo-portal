@@ -67,6 +67,7 @@
     "open": "Open",
     "retry": "Try again",
     "unavailable": "Couldn't load this right now.",
+    "overdue": "{{count}} overdue",
     "procurementHub": {
       "title": "Procurement",
       "drafts": "Drafts to submit",
@@ -79,6 +80,14 @@
       "problems": "Open delivery problems",
       "linesToClose": "Order lines to close",
       "deliveriesToMatch": "Delivery lines to match"
+    },
+    "workOrders": {
+      "title": "Work orders",
+      "mine": "Work assigned to you",
+      "returned": "Returned to you",
+      "review": "Awaiting acceptance",
+      "inspect": "To inspect",
+      "plan": "Accepted, not assigned"
     }
   },
   "nav": {

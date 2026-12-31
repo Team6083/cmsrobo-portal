@@ -28,11 +28,14 @@ One Audience mapper per API the portal calls, on this client's dedicated scope (
 | The portal's content API | `portal-api` |
 | procurement-hub (widget and search `procurement-hub`) | `procurement-hub-api` |
 | partbook (search `partbook`) | `partbook-api` |
+| work-orders (widget `work-orders`) | `work-orders-api` |
 | Scrollback (search `scrollback`) | Its `OIDC_AUDIENCE` |
 
 Scrollback also reads the user's Slack ID from the token: copy the mapper for its `OIDC_SLACK_CLAIM` (default `slack_user_id`) from Scrollback's own client, with *Add to access token* on.
 
-And a Group Membership mapper on the same scope, for items restricted to groups ([content-api.md](content-api.md#who-sees-what)):
+work-orders keeps each user's names from the newest token it receives, the portal's included, and drops those the token lacks. The access token must therefore carry `name_preference` and `name_order_preference` as well as the `profile` scope's names: add the two User Attribute mappers (claim type String, *Add to access token* on) if the realm's `profile` scope doesn't have them. Without them, visiting the portal clears people's name display preferences in work-orders.
+
+And a Group Membership mapper on the same scope, for items restricted to groups ([content-api.md](content-api.md#who-sees-what)) and for work-orders, whose role bindings can name groups:
 
 | Setting | Value |
 | --- | --- |
@@ -48,6 +51,7 @@ Assign to the dedicated scope (*Scope → Assign role*) the roles an API the por
 | --- | --- |
 | procurement-hub | The client roles of `procurement-hub-api` named in its `ALLOWED_ROLES`, `PURCHASER_ROLES` and `RECEIVER_ROLES`. Without them the widget says the user has no access, or leaves out purchasing and receiving work. |
 | partbook | The client roles of `partbook-api` named in its `ALLOWED_ROLES`, if set. Without them its results are left out of the search. |
+| work-orders | The roles named in its `ALLOWED_ROLES`, if set, in `ADMIN_ROLES`, and in its role bindings on realm or client roles. Without an allowed role the widget doesn't show; without the others it leaves out the work of managers and inspectors. Bindings on groups need the `groups` mapper above, on users nothing. |
 | Scrollback | The roles named in its `ALLOWED_ROLES`, if set. Leave its `ADMIN_ROLES` out: the search then shows admins what members see. |
 
 procurement-hub must be v0.3.0 or later, and its `MEMBERSHIP_SYNC_CLIENTS` must not list the portal's client. Older versions sync team memberships from every token they receive ([Team6083/procurement-hub#149](https://github.com/Team6083/procurement-hub/issues/149)): the portal's token lacks the claims the role-mapping rules match, so the sync would drop the user's team memberships and batch assignments.

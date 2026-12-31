@@ -8,6 +8,9 @@
     },
     "partbook": {
       "baseUrl": "http://localhost:8082"
+    },
+    "workOrders": {
+      "baseUrl": "http://localhost:8083"
     }
   },
   "oidc": {
@@ -21,6 +24,11 @@
       "type": "procurement-hub",
       "api": "procurementHub",
       "url": "http://localhost:5174/"
+    },
+    {
+      "type": "work-orders",
+      "api": "workOrders",
+      "url": "http://localhost:5175/"
     }
   ],
   "search": [

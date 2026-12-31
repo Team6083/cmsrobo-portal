@@ -3,7 +3,7 @@
 // No imports: Node runs this file directly in write-config.mjs.
 
 /** The kinds of home-page widget, each showing one team system's data. */
-export const WIDGET_TYPES = ["procurement-hub"] as const;
+export const WIDGET_TYPES = ["procurement-hub", "work-orders"] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
 /** A home-page widget that reads one of `apis` and links into that system's web app. */

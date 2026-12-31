@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { UiProvider } from "@team6083/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -109,6 +109,34 @@ describe("Widgets", () => {
     expect(await screen.findByText("Couldn't load this right now.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("link", { name: "Returned items" })).toBeInTheDocument();
+  });
+
+  it("shows work orders beside a system that fails", async () => {
+    config.apis.workOrders = { baseUrl: "https://api.orders.example.org" };
+    config.widgets.push({ type: "work-orders", api: "workOrders", url: "https://botyard.example.org/app" });
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(input as string);
+      if (url.host !== "api.orders.example.org") return json(503, { error: { code: "upstream_unavailable", message: "" } });
+      if (url.pathname.endsWith("/workshops")) return json(200, { items: [{ key: "main", myScopes: ["work_orders:inspect"] }] });
+      if (url.pathname.endsWith("/work-orders")) {
+        const waiting = { workshop: "main", overdue: false, counts: { awaitingInspection: 1 } };
+        return json(200, { items: [waiting], nextCursor: "x" });
+      }
+      const mine = url.searchParams.get("assignee") === "me";
+      return json(200, { items: mine ? [{ workOrderCount: 6, overdueCount: 2 }] : [] });
+    });
+    renderWidgets();
+
+    const orders = within(await screen.findByRole("region", { name: "Work orders" }));
+    expect(orders.getByRole("link", { name: "Work assigned to you" })).toHaveAttribute(
+      "href",
+      "https://botyard.example.org/app/work-orders?view=mine",
+    );
+    expect(orders.getByText("6")).toBeInTheDocument();
+    expect(orders.getByText("2 overdue")).toBeInTheDocument();
+    expect(orders.getByText("1+")).toBeInTheDocument();
+    const procurement = within(await screen.findByRole("region", { name: "Procurement" }));
+    expect(procurement.getByText("Couldn't load this right now.")).toBeInTheDocument();
   });
 
   it("shows nothing to a visitor who isn't signed in", () => {
